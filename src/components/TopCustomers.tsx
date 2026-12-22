@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 import { axiosWithToken } from "../utils/axios";
 import { Box, Paper, Typography, Skeleton } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import LoadError from "./LoadError";
 import { Crown, Users } from "lucide-react";
 
 type TopCustomer = {
@@ -15,6 +17,9 @@ type TopCustomer = {
 const TopCustomers: React.FC = () => {
   const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { t } = useTranslation();
 
   const columns: GridColDef[] = [
     { 
@@ -26,19 +31,19 @@ const TopCustomers: React.FC = () => {
     },
     { 
       field: "firstName", 
-      headerName: "First Name", 
+      headerName: t("dashboard.firstName"), 
       flex: 1,
       minWidth: 120,
     },
     { 
       field: "lastName", 
-      headerName: "Last Name", 
+      headerName: t("dashboard.lastName"), 
       flex: 1,
       minWidth: 120,
     },
     { 
       field: "reservationCount", 
-      headerName: "Bookings", 
+      headerName: t("dashboard.bookings"), 
       width: 100,
       align: 'center',
       headerAlign: 'center',
@@ -61,7 +66,7 @@ const TopCustomers: React.FC = () => {
     },
     { 
       field: "totalReservationPrice", 
-      headerName: "Total Spent", 
+      headerName: t("dashboard.totalSpent"), 
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -82,17 +87,19 @@ const TopCustomers: React.FC = () => {
   useEffect(() => {
     const fetchTopCustomers = async () => {
       setLoading(true);
+      setError(false);
       try {
         const response = await axiosWithToken.get("/customer/top50");
         setTopCustomers(response.data);
       } catch (error) {
         console.error("Error fetching top customers:", error);
+        setError(true);
       } finally {
         setLoading(false);
       }
     };
     fetchTopCustomers();
-  }, []);
+  }, [attempt]);
 
   const renderLoadingState = () => (
     <Box sx={{ p: 2 }}>
@@ -137,12 +144,12 @@ const TopCustomers: React.FC = () => {
             variant="h6"
             sx={{
               fontWeight: 600,
-              color: "#1a237e",
+              color: "#1e3a8a",
               textTransform: "uppercase",
               letterSpacing: "0.5px"
             }}
           >
-            Most Valuable Customers
+            {t("dashboard.topCustomers")}
             <Crown size={16} className="ml-2 inline-block text-amber-500" />
           </Typography>
         </Box>
@@ -150,6 +157,8 @@ const TopCustomers: React.FC = () => {
         <Box sx={{ height: 400, width: "100%", p: 2 }}>
           {loading ? (
             renderLoadingState()
+          ) : error ? (
+            <LoadError message={t("dashboard.loadError")} onRetry={() => setAttempt(attempt + 1)} />
           ) : (
             <DataGrid 
               rows={topCustomers} 

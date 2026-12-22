@@ -27,6 +27,8 @@ import AddIcon from "@mui/icons-material/Add";
 import ViewWeekIcon from "@mui/icons-material/ViewWeek";
 import ViewListIcon from "@mui/icons-material/ViewList";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
+import LoadError from "../components/LoadError";
 import BookingEventListItem from "../components/BookingEventListItem";
 import BookingEventDialog from "../components/BookingEventDialog";
 import withAuth from "../components/HOC/withAuth";
@@ -43,6 +45,7 @@ interface FetchReservationsParams {
 }
 
 const ManageReservationsPage: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const [events, setEvents] = useState<ProcessedEvent[]>([]);
   const [filteredEvents, setFilteredEvents] = useState<ProcessedEvent[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<ProcessedEvent | null>(null);
@@ -50,6 +53,8 @@ const ManageReservationsPage: React.FC = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<moment.Moment | null>(moment());
   const [isLoading, setIsLoading] = React.useState(false);
+  // The range whose request failed, so the error can offer a retry
+  const [failedRange, setFailedRange] = useState<FetchReservationsParams | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [storeClosedDates, setStoreClosedDates] = useState<StoreClosedDate[]>([]);
   const theme = useTheme();
@@ -172,6 +177,7 @@ const ManageReservationsPage: React.FC = () => {
     params: FetchReservationsParams
   ): Promise<ReservationEvent[]> => {
     setIsLoading(true);
+    setFailedRange(null);
     try {
       const response = await axiosWithToken.get<Reservation[]>(
         "/reservation/byTimeFrame",
@@ -182,6 +188,7 @@ const ManageReservationsPage: React.FC = () => {
       return processedEvents;
     } catch (error) {
       console.error("Error fetching reservations:", error);
+      setFailedRange(params);
       throw error;
     } finally {
       setIsLoading(false);
@@ -228,7 +235,7 @@ const ManageReservationsPage: React.FC = () => {
 
   // Filter events when switching to list view
   useEffect(() => {
-    if (viewMode === "list" && selectedDate && events.length > 0) {
+    if (viewMode === "list" && selectedDate) {
       const filtered = events
         .filter((event) => moment(event.start).isSame(selectedDate, "day"))
         .sort((a, b) => moment(a.start).diff(moment(b.start)));
@@ -297,11 +304,17 @@ const ManageReservationsPage: React.FC = () => {
     updateEventData(response);
   };
 
-  const handleMonthChange = (date: moment.Moment) => {
-    const startDate = date.startOf("month").format("DD/MM/YYYY");
-    const endDate = date.endOf("month").format("DD/MM/YYYY");
-    fetchReservations({ startDate, endDate });
-    fetchStoreClosedDates({ startDate, endDate });
+  const handleMonthChange = async (date: moment.Moment) => {
+    const startDate = date.clone().startOf("month").format("DD/MM/YYYY");
+    const endDate = date.clone().endOf("month").format("DD/MM/YYYY");
+    try {
+      await Promise.all([
+        fetchReservations({ startDate, endDate }),
+        fetchStoreClosedDates({ startDate, endDate }),
+      ]);
+    } catch (error) {
+      console.error("Failed to fetch data for month", error);
+    }
   };
 
   function isDateClosed(day: moment.Moment, closedDates: StoreClosedDate[]): boolean {
@@ -365,19 +378,6 @@ const ManageReservationsPage: React.FC = () => {
     }
   };
 
-  const getStatusBackgroundColorForAvata = (status: string) => {
-    switch (status) {
-      case "CONFIRMED":
-        return "springgreen";
-      case "PENDING":
-        return "darkorange";
-      case "CANCELLED":
-        return "crimson";
-      default:
-        return "default";
-    }
-  };
-
   const handleCreateBooking = () => {
     setIsCreateDialogOpen(true);
   };
@@ -434,6 +434,16 @@ const ManageReservationsPage: React.FC = () => {
     });
   }, [events, selectedDate]);
 
+  const handleRetry = async () => {
+    if (!failedRange) return;
+    try {
+      await fetchReservations(failedRange);
+      await fetchStoreClosedDates(failedRange);
+    } catch (error) {
+      console.error("Failed to fetch data on retry", error);
+    }
+  };
+
   const handleTimelineNavigate = async (date: Date, view: string) => {
     const newDate = moment(date);
     setSelectedDate(newDate);
@@ -472,10 +482,10 @@ const ManageReservationsPage: React.FC = () => {
     <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 4 } }}>
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" component="h1" fontWeight="bold" gutterBottom>
-          Manage Bookings
+          {t("bookings.title")}
         </Typography>
         <Typography variant="subtitle1" color="text.secondary">
-          View and manage your salon's appointments
+          {t("bookings.subtitle")}
         </Typography>
       </Box>
 
@@ -500,7 +510,7 @@ const ManageReservationsPage: React.FC = () => {
             <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
               <CalendarToday color="primary" />
               <Typography variant="h6" fontWeight="medium">
-                Select Date
+                {t("bookings.selectDate")}
               </Typography>
             </Box>
 
@@ -526,11 +536,11 @@ const ManageReservationsPage: React.FC = () => {
                 }}
               />
               <Typography variant="body2" color="text.secondary">
-                Store Closed
+                {t("bookings.storeClosed")}
               </Typography>
             </Box>
 
-            <LocalizationProvider dateAdapter={AdapterMoment}>
+            <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale={i18n.language}>
               <DateCalendar
                 value={selectedDate}
                 loading={isLoading}
@@ -576,10 +586,10 @@ const ManageReservationsPage: React.FC = () => {
               <Event color="primary" />
               <Typography variant="h6" fontWeight="medium">
                 {viewMode === "timeline"
-                  ? `Week of ${(selectedDate ?? moment()).startOf("week").format("MMM D, YYYY")}`
+                  ? t("bookings.weekOf", { date: (selectedDate ?? moment()).clone().startOf("week").locale(i18n.language).format("ll") })
                   : selectedDate
-                  ? `Bookings for ${selectedDate.format("dddd, MMMM D, YYYY")}`
-                  : "Select a date to view bookings"}
+                  ? t("bookings.forDate", { date: selectedDate.clone().locale(i18n.language).format("dddd, LL") })
+                  : t("bookings.selectDateHint")}
               </Typography>
             </Box>
             
@@ -595,13 +605,13 @@ const ManageReservationsPage: React.FC = () => {
               sx={{ display: { xs: "none", md: "flex" } }}
               size="small"
             >
-              <ToggleButton value="timeline" aria-label="timeline view">
-                <Tooltip title="Timeline View">
+              <ToggleButton value="timeline" aria-label={t("bookings.timelineView")}>
+                <Tooltip title={t("bookings.timelineView")}>
                   <ViewWeekIcon />
                 </Tooltip>
               </ToggleButton>
-              <ToggleButton value="list" aria-label="list view">
-                <Tooltip title="List View">
+              <ToggleButton value="list" aria-label={t("bookings.listView")}>
+                <Tooltip title={t("bookings.listView")}>
                   <ViewListIcon />
                 </Tooltip>
               </ToggleButton>
@@ -609,6 +619,12 @@ const ManageReservationsPage: React.FC = () => {
           </Box>
 
           <Divider sx={{ mb: 2 }} />
+
+          {failedRange && !isLoading && (
+            <Box sx={{ mb: 2 }}>
+              <LoadError message={t("bookings.loadError")} onRetry={handleRetry} />
+            </Box>
+          )}
 
           {/* Timeline View */}
           {viewMode === "timeline" && (
@@ -629,7 +645,7 @@ const ManageReservationsPage: React.FC = () => {
             <Box sx={{ flex: 1, overflow: "auto" }}>
               {isLoading ? (
                 <Box sx={{ p: 4, textAlign: "center" }}>
-                  <Typography color="text.secondary">Loading bookings...</Typography>
+                  <Typography color="text.secondary">{t("bookings.loading")}</Typography>
                 </Box>
               ) : filteredEvents.length > 0 ? (
                 <Fade in>
@@ -639,15 +655,14 @@ const ManageReservationsPage: React.FC = () => {
                         key={event.event_id}
                         event={event}
                         handleEventClick={handleEventClick}
-                        getStatusBackgroundColorForAvata={getStatusBackgroundColorForAvata}
-                      />
+                                              />
                     ))}
                   </List>
                 </Fade>
-              ) : (
+              ) : failedRange ? null : (
                 <Box sx={{ p: 4, textAlign: "center" }}>
                   <Typography color="text.secondary">
-                    No bookings for this date
+                    {t("bookings.none")}
                   </Typography>
                 </Box>
               )}
@@ -666,10 +681,10 @@ const ManageReservationsPage: React.FC = () => {
         onReservationUpdated={handleReservationUpdated}
       />
 
-      <Tooltip title="Create New Booking">
+      <Tooltip title={t("bookings.create")}>
         <Fab
           color="primary"
-          aria-label="add"
+          aria-label={t("bookings.create")}
           onClick={handleCreateBooking}
           sx={{
             position: "fixed",

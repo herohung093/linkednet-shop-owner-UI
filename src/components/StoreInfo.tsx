@@ -455,7 +455,7 @@ const StoreInfo: React.FC<StoreInfoProps> = ({ storeUuid, submitType }) => {
                   error={!!errors.zoneId}
                   sx={getOutlinedInputStyles(dirtyFields, "zoneId")}
                 >
-                  <InputLabel htmlFor="zoneId" required>
+                  <InputLabel id="zoneId-label" required>
                     Store Timezone
                   </InputLabel>
                   <Select
@@ -752,7 +752,7 @@ const StoreInfo: React.FC<StoreInfoProps> = ({ storeUuid, submitType }) => {
                       </IconButton>
                     </Tooltip>
                   </Box>
-                  <Switch {...field} checked={field.value} />
+                  <Switch {...field} checked={field.value} inputProps={{ "aria-label": "Enable In-Day Booking" }} />
                 </Box>
               )}
             />
@@ -887,6 +887,7 @@ const StoreInfo: React.FC<StoreInfoProps> = ({ storeUuid, submitType }) => {
                           <Typography>Close</Typography>
                           <Switch
                             checked={!field.value}
+                            inputProps={{ "aria-label": `Open on ${businessHourItem.dayOfWeek.toLowerCase()}` }}
                             onChange={(e) => {
                               field.onChange(!e.target.checked);
                               handleBusinessHourSwitchChange(
@@ -921,14 +922,6 @@ const StoreInfo: React.FC<StoreInfoProps> = ({ storeUuid, submitType }) => {
               loadingIndicator={
                 <CircularProgress style={{ color: "white" }} size={24} />
               }
-              sx={{
-                backgroundColor: "black",
-                color: "white",
-                textTransform: "none",
-                "&:hover": {
-                  backgroundColor: "black",
-                },
-              }}
             >
               {submitType?.toLocaleUpperCase()}
             </LoadingButton>

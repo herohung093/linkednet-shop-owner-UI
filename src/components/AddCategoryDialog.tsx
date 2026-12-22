@@ -148,7 +148,7 @@ const AddCategoryDialog: React.FC<DialogServiceType> = ({
                         className={`rounded ${
                           field.value === level
                             ? "border-blue-700 bg-blue-700 text-white font-bold w-7"
-                            : "bg-slate-300   border-slate-300 border-2 w-7"
+                            : "bg-slate-200 text-slate-800 border-slate-300 border-2 w-7"
                         }`}
                         onClick={() => field.onChange(level)}
                       >

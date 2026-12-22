@@ -203,6 +203,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
           <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
             <div className="relative flex-1 sm:max-w-sm">
               <select
+                aria-label="Staff member"
                 value={selectedStaffId}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -224,7 +225,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
             <button
               onClick={handleAdd}
               disabled={!selectedStaffId || selectedStaffId === "all"}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-900 text-white text-[13px] font-medium rounded-md hover:bg-gray-700 active:bg-gray-800 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+              className="touch-target gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-[13px] font-medium rounded-md hover:bg-blue-700 active:bg-blue-800 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Date
@@ -242,7 +243,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
                 <CalendarPlus className="w-5 h-5 text-gray-400" />
               </div>
               <p className="text-[13px] font-medium text-gray-700">No staff selected</p>
-              <p className="text-[12px] text-gray-400 text-center max-w-xs leading-relaxed">
+              <p className="text-[12px] text-gray-500 text-center max-w-xs leading-relaxed">
                 Choose a team member or "All Staff" from the dropdown above to
                 view their extra shifts.
               </p>
@@ -263,7 +264,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
                 <CalendarPlus className="w-5 h-5 text-gray-400" />
               </div>
               <p className="text-[13px] font-medium text-gray-700">No extra shifts</p>
-              <p className="text-[12px] text-gray-400 text-center leading-relaxed">
+              <p className="text-[12px] text-gray-500 text-center leading-relaxed">
                 {selectedStaffId === "all"
                   ? "No team members have any extra shifts set."
                   : `${selectedStaff?.nickname} has no extra shifts. Use the button above to add one.`}
@@ -277,15 +278,15 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
             <table className="w-full">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-6 py-2.5 text-[11px] font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="text-left px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Date
                   </th>
                   {selectedStaffId === "all" && (
-                    <th className="text-left px-6 py-2.5 text-[11px] font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="text-left px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Staff
                     </th>
                   )}
-                  <th className="text-left px-6 py-2.5 text-[11px] font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="text-left px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Note
                   </th>
                   <th className="w-14 px-6 py-2.5" />
@@ -316,7 +317,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
                             {date.format("dddd")}
                           </span>
                           {past && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-200 text-amber-800">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-200 text-amber-800">
                               Past
                             </span>
                           )}
@@ -327,7 +328,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
                       {selectedStaffId === "all" && (
                         <td className="px-6 py-3">
                           <span className="text-[13px] text-gray-700 font-medium">{record.staff.nickname}</span>
-                          <span className="text-[12px] text-gray-400 ml-1.5">{record.staff.firstName} {record.staff.lastName}</span>
+                          <span className="text-[12px] text-gray-500 ml-1.5">{record.staff.firstName} {record.staff.lastName}</span>
                         </td>
                       )}
 
@@ -336,15 +337,16 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
                         {record.note ? (
                           <span className="text-[13px] text-gray-600">{record.note}</span>
                         ) : (
-                          <span className="text-[13px] text-gray-400 italic">No note</span>
+                          <span className="text-[13px] text-gray-500 italic">No note</span>
                         )}
                       </td>
 
                       {/* Action cell */}
                       <td className="px-6 py-3">
                         <button
+                          aria-label="Delete"
                           onClick={() => handleDeleteClick(record.id)}
-                          className="p-1.5 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          className="touch-target p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                           title="Remove"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -359,6 +361,7 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
             {/* ── Pagination ── */}
             <div className="flex items-center justify-between px-6 py-3 border-t border-gray-100">
               <select
+                aria-label="Rows per page"
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
@@ -386,16 +389,18 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
                 </p>
                 <div className="flex gap-0.5">
                   <button
+                    aria-label="Previous page"
                     onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                     disabled={currentPage === 1}
-                    className="p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="touch-target p-1.5 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
+                    aria-label="Next page"
                     onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                     disabled={currentPage === totalPages}
-                    className="p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="touch-target p-1.5 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -469,12 +474,9 @@ const ManageStaffExtraWorkingDayPage: React.FC = () => {
             size="small"
             variant="contained"
             sx={{
-              backgroundColor: "#111827",
-              color: "#fff",
               fontWeight: 500,
               fontSize: "0.8125rem",
               px: 2.5,
-              "&:hover": { backgroundColor: "#374151" },
             }}
           >
             Add

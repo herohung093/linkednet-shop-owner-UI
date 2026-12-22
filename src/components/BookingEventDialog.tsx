@@ -477,17 +477,9 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
                   {isStatusModified && !isPastBooking && (
                     <Button
                       variant="contained"
-                      color="inherit"
                       className="h-[35px] w-[135px] sm:w-[100px] rounded-md px-[15px]"
                       sx={{
-                        backgroundColor: "black",
-                        color: "white",
-                        borderRadius: "20px",
                         marginLeft: "1rem",
-                        textTransform: "none",
-                        "&:hover": {
-                          backgroundColor: "grey",
-                        },
                       }}
                       onClick={handleSubmit}
                     >
@@ -497,18 +489,10 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
                 </Dialog.Close>
                 <Dialog.Close asChild>
                   <Button
-                    variant="contained"
-                    color="inherit"
+                    variant="outlined"
                     className="h-[35px] w-[135px] sm:w-[100px] rounded-md px-[15px]"
                     sx={{
-                      backgroundColor: "black",
-                      color: "white",
-                      borderRadius: "20px",
                       marginLeft: "1rem",
-                      textTransform: "none",
-                      "&:hover": {
-                        backgroundColor: "grey",
-                      },
                     }}
                   >
                     Cancel

@@ -48,16 +48,18 @@ function Pagination({
       </div>
       <div className="flex space-x-2">
         <button
+          aria-label="Previous page"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="p-1 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
+          className="touch-target p-1.5 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
         >
           <ChevronLeft size={20} />
         </button>
         <button
+          aria-label="Next page"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="p-1 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
+          className="touch-target p-1.5 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
         >
           <ChevronRight size={20} />
         </button>
@@ -202,7 +204,7 @@ export default function PromotionCustomerSelection({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Available Customers */}
         <div>
           <div className="bg-white rounded-lg shadow">
@@ -215,7 +217,7 @@ export default function PromotionCustomerSelection({
                 <button
                   onClick={addAllCustomers}
                   disabled={filteredCustomers.length === 0 || loadingAllCustomers}
-                  className="flex items-center space-x-1 text-sm text-blue-600 hover:text-blue-800 disabled:text-gray-400 disabled:cursor-not-allowed"
+                  className="touch-target shrink-0 space-x-1 text-sm text-blue-600 hover:text-blue-800 disabled:text-gray-400 disabled:cursor-not-allowed"
                 >
                   <UserPlus size={16} />
                   <span>Add All</span>
@@ -238,6 +240,7 @@ export default function PromotionCustomerSelection({
                 <input
                   type="text"
                   placeholder="Search available customers..."
+                  aria-label="Search available customers"
                   className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -256,7 +259,7 @@ export default function PromotionCustomerSelection({
                     key={customer.id}
                     className="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0 break-words">
                       <h3 className="font-medium text-gray-800">
                         {customer.firstName + " " + customer.lastName}{" "}
                       </h3>
@@ -266,8 +269,9 @@ export default function PromotionCustomerSelection({
                       </div>
                     </div>
                     <button
+                      aria-label={`Add ${customer.firstName} ${customer.lastName}`}
                       onClick={() => addCustomer(customer)}
-                      className="p-1 text-blue-600 hover:text-blue-800 rounded-full hover:bg-blue-50"
+                      className="touch-target p-1.5 text-blue-600 hover:text-blue-800 rounded-full hover:bg-blue-50"
                     >
                       <UserPlus size={20} />
                     </button>
@@ -301,7 +305,7 @@ export default function PromotionCustomerSelection({
                 <button
                   onClick={removeAllCustomers}
                   disabled={selectedCustomers.length === 0}
-                  className="flex items-center space-x-1 text-sm text-red-600 hover:text-red-800 disabled:text-gray-400 disabled:cursor-not-allowed"
+                  className="touch-target shrink-0 space-x-1 text-sm text-red-600 hover:text-red-800 disabled:text-gray-400 disabled:cursor-not-allowed"
                 >
                   <UserX size={16} />
                   <span>Remove All</span>
@@ -315,6 +319,7 @@ export default function PromotionCustomerSelection({
                 <input
                   type="text"
                   placeholder="Search selected customers..."
+                  aria-label="Search selected customers"
                   className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   value={selectedSearchTerm}
                   onChange={(e) => setSelectedSearchTerm(e.target.value)}
@@ -333,7 +338,7 @@ export default function PromotionCustomerSelection({
                     key={customer.id}
                     className="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0 break-words">
                       <h3 className="font-medium text-gray-800">
                         {customer.firstName + " " + customer.lastName}
                       </h3>
@@ -343,8 +348,9 @@ export default function PromotionCustomerSelection({
                       </div>
                     </div>
                     <button
+                      aria-label={`Remove ${customer.firstName} ${customer.lastName}`}
                       onClick={() => removeCustomer(customer)}
-                      className="p-1 text-red-600 hover:text-red-800 rounded-full hover:bg-red-50"
+                      className="touch-target p-1.5 text-red-600 hover:text-red-800 rounded-full hover:bg-red-50"
                     >
                       <UserMinus size={20} />
                     </button>

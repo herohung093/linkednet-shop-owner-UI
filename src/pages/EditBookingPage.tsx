@@ -355,31 +355,16 @@ const EditBookingPage: React.FC = () => {
                 <CircularProgress style={{ color: "white" }} size={24} />
               }
               sx={{
-                backgroundColor: "black",
-                color: "white",
-                borderRadius: "20px",
                 marginLeft: "1rem",
-                textTransform: "none",
-                "&:hover": {
-                  backgroundColor: "grey",
-                },
               }}
             >
               Confirm
             </LoadingButton>
           <Button
-            variant="contained"
-            color="inherit"
+            variant="outlined"
             className="h-[35px] w-[135px] sm:w-[100px] rounded-md px-[15px]"
             sx={{
-              backgroundColor: "black",
-              color: "white",
-              borderRadius: "20px",
               marginLeft: "1rem",
-              textTransform: "none",
-              "&:hover": {
-                backgroundColor: "grey",
-              },
             }}
             onClick={handleConfirmCancel}
           >

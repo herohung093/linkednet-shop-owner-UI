@@ -10,7 +10,7 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import { red } from "@mui/material/colors";
+import { useTranslation } from "react-i18next";
 
 interface ActionResultDialogProps {
   open: boolean;
@@ -25,6 +25,7 @@ const ActionResultDialog: React.FC<ActionResultDialogProps> = ({
   message,
   type,
 }) => {
+  const { t } = useTranslation();
   return (
     <Dialog
       open={open}
@@ -37,18 +38,18 @@ const ActionResultDialog: React.FC<ActionResultDialogProps> = ({
           {type === "success" ? (
             <>
               <InfoOutlinedIcon sx={{ marginRight: 1 }} />
-              Action Success
+              {t("result.success")}
             </>
           ) : (
             <>
               <ErrorOutlineIcon
                 sx={{
                   marginRight: 1,
-                  color: type === "failure" ? red[400] : "inherit",
+                  color: type === "failure" ? "error.main" : "inherit",
                 }}
               />
-              <Box component="span" sx={{ color: "red" }}>
-                Action Failure
+              <Box component="span" sx={{ color: "error.main" }}>
+                {t("result.failure")}
               </Box>
             </>
           )}
@@ -57,7 +58,7 @@ const ActionResultDialog: React.FC<ActionResultDialogProps> = ({
       <DialogContent>
         <DialogContentText
           id="action-result-dialog-description"
-          sx={{ color: type === "failure" ? red[400] : "inherit" }}
+          sx={{ color: type === "failure" ? "error.main" : "inherit" }}
         >
           {message}
         </DialogContentText>
@@ -66,15 +67,8 @@ const ActionResultDialog: React.FC<ActionResultDialogProps> = ({
         <Button
           onClick={onClose}
           variant="contained"
-          sx={{
-            width: "200px",
-            backgroundColor: type === "failure" ? red[400] : "black",
-            color: "white",
-            textTransform: "none",
-            "&:hover": {
-              backgroundColor: type === "failure" ? red[400] : "grey",
-            },
-          }}
+          color={type === "failure" ? "error" : "primary"}
+          sx={{ width: "200px" }}
         >
           OK
         </Button>

@@ -76,9 +76,9 @@
 }
 
 .rbc-toolbar button.rbc-active {
-  background-color: #e91e63;
+  background-color: #2563eb;
   color: white;
-  border-color: #e91e63;
+  border-color: #2563eb;
   font-weight: 600;
 }
 
@@ -91,12 +91,12 @@
 }
 
 .rbc-current-time-indicator {
-  background-color: #e91e63;
+  background-color: #2563eb;
   height: 2px;
 }
 
 .rbc-show-more {
-  color: #e91e63;
+  color: #2563eb;
   font-weight: 600;
   cursor: pointer;
 }

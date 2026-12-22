@@ -2,6 +2,9 @@ import React, { useMemo, useState } from "react";
 import { Calendar, momentLocalizer, View } from "react-big-calendar";
 import moment from "moment";
 import { Box, CircularProgress } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import { getStatusSolidColor } from "../utils/bookingStatus";
+import { PRIMARY } from "../theme";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "../styles/ReservationTimeline.css";
 
@@ -24,19 +27,6 @@ interface CalendarEvent {
   resource: ProcessedEvent;
 }
 
-const getStatusColor = (status: string): string => {
-  switch (status) {
-    case "CONFIRMED":
-      return "#00ff7f"; // springgreen
-    case "PENDING":
-      return "#ff8c00"; // darkorange
-    case "CANCELLED":
-      return "#dc143c"; // crimson
-    default:
-      return "#e91e63"; // primary color
-  }
-};
-
 const ReservationTimeline: React.FC<ReservationTimelineProps> = ({
   events,
   onSelectEvent,
@@ -45,6 +35,7 @@ const ReservationTimeline: React.FC<ReservationTimelineProps> = ({
   onNavigate,
   onSelectSlot,
 }) => {
+  const { t, i18n } = useTranslation();
   const [currentView, setCurrentView] = useState<View>("week");
   const [currentDate, setCurrentDate] = useState<Date>(
     selectedDate?.toDate() || new Date()
@@ -91,7 +82,7 @@ const ReservationTimeline: React.FC<ReservationTimelineProps> = ({
   };
 
   const eventStyleGetter = (event: CalendarEvent) => {
-    const backgroundColor = getStatusColor(event.resource.data.status);
+    const backgroundColor = getStatusSolidColor(event.resource.data.status);
     const style = {
       backgroundColor,
       borderRadius: "6px",
@@ -188,9 +179,9 @@ const ReservationTimeline: React.FC<ReservationTimelineProps> = ({
               backgroundColor: "#f5f5f5",
             },
             "&.rbc-active": {
-              backgroundColor: "#e91e63",
+              backgroundColor: PRIMARY,
               color: "white",
-              border: "1px solid #e91e63",
+              border: `1px solid ${PRIMARY}`,
             },
           },
           "& .rbc-toolbar-label": {
@@ -203,13 +194,26 @@ const ReservationTimeline: React.FC<ReservationTimelineProps> = ({
           },
         },
         "& .rbc-current-time-indicator": {
-          backgroundColor: "#e91e63",
+          backgroundColor: PRIMARY,
           height: "2px",
         },
       }}
     >
       <Calendar
         localizer={localizer}
+        messages={{
+          today: t("bookings.today"),
+          previous: t("bookings.back"),
+          next: t("bookings.next"),
+          week: t("bookings.week"),
+          day: t("bookings.day"),
+        }}
+        formats={{
+          dayFormat: (date: Date) => moment(date).locale(i18n.language).format("DD ddd"),
+          dayHeaderFormat: (date: Date) => moment(date).locale(i18n.language).format("dddd, D MMMM"),
+          dayRangeHeaderFormat: ({ start, end }: { start: Date; end: Date }) =>
+            `${moment(start).locale(i18n.language).format("D MMMM")} – ${moment(end).locale(i18n.language).format("D MMMM")}`,
+        }}
         events={calendarEvents}
         startAccessor="start"
         endAccessor="end"

@@ -166,8 +166,9 @@ const StaffUnavailabilityDialog: React.FC<StaffUnavailabilityDialogProps> = ({
             )}
             <IconButton
               size="small"
+              aria-label="Close"
               onClick={onClose}
-              sx={{ color: "text.disabled", "&:hover": { color: "text.primary", backgroundColor: "grey.100" } }}
+              sx={{ color: "text.secondary", "&:hover": { color: "text.primary", backgroundColor: "grey.100" } }}
             >
               <X size={16} />
             </IconButton>
@@ -196,7 +197,7 @@ const StaffUnavailabilityDialog: React.FC<StaffUnavailabilityDialogProps> = ({
                   color: "text.secondary",
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
-                  fontSize: "0.6875rem",
+                  fontSize: "0.75rem",
                   mb: 1.5,
                   display: "block",
                 }}
@@ -246,12 +247,9 @@ const StaffUnavailabilityDialog: React.FC<StaffUnavailabilityDialogProps> = ({
                   onClick={handleAdd}
                   disabled={!newDate}
                   sx={{
-                    backgroundColor: "#111827",
-                    color: "#fff",
                     fontWeight: 500,
                     fontSize: "0.78125rem",
                     px: 2,
-                    "&:hover": { backgroundColor: "#374151" },
                   }}
                 >
                   Add
@@ -333,8 +331,8 @@ const StaffUnavailabilityDialog: React.FC<StaffUnavailabilityDialogProps> = ({
                         <Typography
                           variant="caption"
                           sx={{
-                            color: past ? "#d97706" : "#60a5fa",
-                            fontSize: "0.625rem",
+                            color: past ? "#92400e" : "#1d4ed8",
+                            fontSize: "0.75rem",
                             textTransform: "uppercase",
                             fontWeight: 600,
                             letterSpacing: "0.02em",
@@ -351,7 +349,7 @@ const StaffUnavailabilityDialog: React.FC<StaffUnavailabilityDialogProps> = ({
                             {date.format("dddd")}
                           </Typography>
                           {past && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-200 text-amber-800">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-200 text-amber-800">
                               Past
                             </span>
                           )}
@@ -365,9 +363,10 @@ const StaffUnavailabilityDialog: React.FC<StaffUnavailabilityDialogProps> = ({
                     {/* Delete button */}
                     <IconButton
                       size="small"
+                      aria-label={`Remove day off on ${record.date}`}
                       onClick={() => handleDeleteClick(record.id)}
                       sx={{
-                        color: "text.disabled",
+                        color: "text.secondary",
                         "&:hover": { color: "#dc2626", backgroundColor: "rgba(220, 38, 38, 0.06)" },
                         transition: "color 0.15s, background-color 0.15s",
                       }}

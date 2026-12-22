@@ -10,6 +10,7 @@ import IconButton from '@mui/material/IconButton';
 import Card from '@mui/material/Card';
 import CardMedia from '@mui/material/CardMedia';
 import CardContent from '@mui/material/CardContent';
+import CardActionArea from '@mui/material/CardActionArea';
 import CardActions from '@mui/material/CardActions';
 import CircularProgress from '@mui/material/CircularProgress';
 import Tooltip from '@mui/material/Tooltip';
@@ -29,6 +30,7 @@ import withAuth from "../components/HOC/withAuth";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux toolkit/store";
 import ActionResultDialog from "../components/dialogs/ActionResultDialog";
+import ConfirmDialog from "../components/dialogs/ConfirmDialog";
 
 // Visual styles for the file input
 const VisuallyHiddenInput = styled("input")({
@@ -133,6 +135,7 @@ const ManagePhotosPage: React.FC = () => {
   const [actionDialogType, setActionDialogType] = useState<"success" | "failure">("success");
   const [photoViewerOpen, setPhotoViewerOpen] = useState(false);
   const [viewingPhotoUrl, setViewingPhotoUrl] = useState<string | null>(null);
+  const [photoToDelete, setPhotoToDelete] = useState<PhotoItem | null>(null);
 
   // Get the store UUID from Redux
   const selectedStoreId = useSelector(
@@ -342,19 +345,26 @@ const ManagePhotosPage: React.FC = () => {
   };
 
   // Handle deleting a photo
-  const handleDelete = async (index: number) => {
+  const handleDeleteClick = (index: number) => {
     const photo = photos[index];
-    
-    // If it's a new photo that hasn't been uploaded yet, just remove it from the state
+
+    // A photo that hasn't been uploaded yet only exists in the state
     if (photo.isNew || !photo.id) {
       setPhotos((prevPhotos) => prevPhotos.filter((_, i) => i !== index));
       return;
     }
-    
-    // Otherwise, delete from server
+
+    setPhotoToDelete(photo);
+  };
+
+  const handleDeleteConfirm = async () => {
+    const photo = photoToDelete;
+    if (!photo) return;
+    setPhotoToDelete(null);
+
     try {
       await axiosWithToken.delete(`/storeConfig/photos/${photo.id}`);
-      setPhotos((prevPhotos) => prevPhotos.filter((_, i) => i !== index));
+      setPhotos((prevPhotos) => prevPhotos.filter((p) => p.id !== photo.id));
       showActionDialog("Photo deleted successfully!", "success");
     } catch (error) {
       console.error("Error deleting photo:", error);
@@ -498,6 +508,8 @@ const ManagePhotosPage: React.FC = () => {
         <Box>
           <Button
             component="label"
+            role={undefined}
+            tabIndex={-1}
             variant="contained"
             startIcon={<PhotoCamera />}
             disabled={photos.length >= MAX_PHOTOS || uploadingCount > 0}
@@ -549,6 +561,8 @@ const ManagePhotosPage: React.FC = () => {
               </Typography>
               <Button
                 component="label"
+                role={undefined}
+                tabIndex={-1}
                 variant="contained"
                 startIcon={<PhotoCamera />}
               >
@@ -566,14 +580,17 @@ const ManagePhotosPage: React.FC = () => {
               {photos.map((photo, index) => (
                 <Grid item xs={12} sm={6} md={4} lg={3} key={photo.id || `new-${index}`}>
                   <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                    <CardActionArea
+                      aria-label={`Preview ${photo.description}`}
+                      onClick={() => handlePhotoClick(photo.url || (photo.file ? URL.createObjectURL(photo.file) : ""))}
+                    >
                     <CardMedia
                       component="img"
                       height="140"
                       image={photo.url || (photo.file ? URL.createObjectURL(photo.file) : "")}
                       alt={photo.description}
-                      onClick={() => handlePhotoClick(photo.url || (photo.file ? URL.createObjectURL(photo.file) : ""))}
-                      sx={{ cursor: "pointer" }}
                     />
+                    </CardActionArea>
                     <CardContent sx={{ flexGrow: 1 }}>
                       {editingPhotoIndex === index ? (
                         <>
@@ -618,13 +635,13 @@ const ManagePhotosPage: React.FC = () => {
                           </>
                         ) : (
                           <Tooltip title="Edit description">
-                            <IconButton onClick={() => handleEditStart(index)} size="small">
+                            <IconButton aria-label={`Edit ${photo.description}`} onClick={() => handleEditStart(index)} size="small">
                               <Edit />
                             </IconButton>
                           </Tooltip>
                         )}
                         <Tooltip title="Delete photo">
-                          <IconButton onClick={() => handleDelete(index)} size="small">
+                          <IconButton aria-label={`Delete ${photo.description}`} onClick={() => handleDeleteClick(index)} size="small">
                             <Delete />
                           </IconButton>
                         </Tooltip>
@@ -654,6 +671,16 @@ const ManagePhotosPage: React.FC = () => {
         onClose={() => setActionDialogOpen(false)}
         message={actionDialogMessage}
         type={actionDialogType}
+      />
+
+      <ConfirmDialog
+        open={Boolean(photoToDelete)}
+        title="Delete this photo?"
+        message="It will be removed from your booking page. This action cannot be undone."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setPhotoToDelete(null)}
       />
 
       {/* Photo Viewer Dialog */}

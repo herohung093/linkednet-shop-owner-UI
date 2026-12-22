@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from 'react-i18next';
+import { changeLanguage } from '../i18n';
 import ForgotPasswordDialog from "../components/ForgotPasswordDialog";
 import { useNavigate } from "react-router-dom";
 import CustomGoogleLoginButton from "../components/CustomGoogleLoginButton";
@@ -49,10 +50,6 @@ const LoginPage: React.FC = () => {
     }
   };
 
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-  };
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const payload = {
@@ -85,25 +82,15 @@ const LoginPage: React.FC = () => {
       setError(true);
       setLoading(false);
       if (error?.response?.status === 461) {
-        setErrorMessage(
-          "Your email address has not been verified. Please check your inbox for the verification link, or click 'Forgot Password' to resend."
-        );
+        setErrorMessage("login.error.unverified");
       } else if (error?.response?.status === 401 || error?.response?.status === 403) {
-        setErrorMessage(
-          "Invalid email or password. Please check your credentials and try again, or click 'Forgot Password' if you need to reset it."
-        );
+        setErrorMessage("login.error.invalid");
       } else if (error?.response?.status >= 500) {
-        setErrorMessage(
-          "Server error. Please try again in a few moments. If the problem persists, contact support."
-        );
+        setErrorMessage("login.error.server");
       } else if (error?.code === 'ERR_NETWORK') {
-        setErrorMessage(
-          "Network error. Please check your internet connection and try again."
-        );
+        setErrorMessage("login.error.network");
       } else {
-        setErrorMessage(
-          "Unable to sign in. Please check your credentials or try again later."
-        );
+        setErrorMessage("login.error.unknown");
       }
     }
   };
@@ -120,11 +107,11 @@ const LoginPage: React.FC = () => {
         <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-blue-300 rounded-full animate-pulse"></div>
       </div>
       <div className="bg-white p-8 rounded-lg shadow-2xl w-full max-w-md mx-6">
-        <h2 className="text-3xl font-bold mb-6 text-center text-gray-800">Login</h2>
+        <h2 className="text-3xl font-bold mb-6 text-center text-gray-800">{t("login.heading")}</h2>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="block text-gray-700 text-sm font-semibold mb-2" htmlFor="email">
-              Email
+              {t("login.email")}
             </label>
             <input
               type="email"
@@ -140,7 +127,7 @@ const LoginPage: React.FC = () => {
           </div>
           <div>
             <label className="block text-gray-700 text-sm font-semibold mb-2" htmlFor="password">
-              Password
+              {t("login.password")}
             </label>
             <input
               type="password"
@@ -158,7 +145,7 @@ const LoginPage: React.FC = () => {
             role="alert"
             aria-live="polite"
           >
-            {errorMessage}
+            {errorMessage && t(errorMessage)}
           </div>
           <LoadingButton
             type="submit"
@@ -168,15 +155,9 @@ const LoginPage: React.FC = () => {
             loadingIndicator={<CircularProgress style={{ color: "white" }} size={24} />}
             sx={{
               py: 2,
-              backgroundColor: "black",
-              color: "white",
-              textTransform: "none",
-              "&:hover": {
-                backgroundColor: "rgba(0, 0, 0, 0.8)",
-              },
             }}
           >
-            Login
+            {t("login.submit")}
           </LoadingButton>
           <div className="w-full">
             <CustomGoogleLoginButton
@@ -190,34 +171,36 @@ const LoginPage: React.FC = () => {
         </form>
       </div>
       <div className="flex flex-col items-center mt-6 space-y-4">
-        <div className="text-white">Or</div>
+        <div className="text-white">{t("common.or")}</div>
         <button
           onClick={() => navigate("/signup")}
           className="w-64 py-3 bg-white text-blue-600 font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all"
         >
-          Join Us Now
+          {t("login.join")}
         </button>
       </div>
-      <div className="flex justify-between w-full px-6 mt-8 text-white text-sm">
+      <div className="flex flex-wrap justify-between gap-x-6 w-full px-6 mt-8 text-white text-sm">
         <div>
           <button
             onClick={() => changeLanguage('en')}
-            className="mr-4 hover:text-blue-200"
-            aria-label="Switch to English"
+            className={`min-h-[44px] px-2 mr-2 hover:underline ${i18n.language === 'en' ? 'font-bold underline' : ''}`}
+            lang="en"
+            aria-pressed={i18n.language === 'en'}
           >
             English
           </button>
           <button
             onClick={() => changeLanguage('vi')}
-            className="hover:text-blue-200"
-            aria-label="Switch to Vietnamese"
+            className={`min-h-[44px] px-2 hover:underline ${i18n.language === 'vi' ? 'font-bold underline' : ''}`}
+            lang="vi"
+            aria-pressed={i18n.language === 'vi'}
           >
             Tiếng Việt
           </button>
         </div>
         <div className="flex space-x-6">
-          <a href="https://linkednet.com.au/support" className="hover:text-blue-200">Support</a>
-          <a href="https://linkednet.com.au/privacy" className="hover:text-blue-200">Privacy Policy</a>
+          <a href="https://linkednet.com.au/support" className="inline-flex items-center min-h-[44px] hover:underline">{t("login.support")}</a>
+          <a href="https://linkednet.com.au/privacy" className="inline-flex items-center min-h-[44px] hover:underline">{t("login.privacy")}</a>
         </div>
       </div>
     </div>

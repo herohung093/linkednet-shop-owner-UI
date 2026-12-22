@@ -3,35 +3,25 @@ import React, { useEffect, useState } from "react";
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import useTheme from '@mui/material/styles/useTheme';
 import { BarChart } from "@mui/x-charts/BarChart";
 import { axiosWithToken } from "../utils/axios";
+import { useTranslation } from "react-i18next";
+import { PRIMARY } from "../theme";
+import LoadError from "./LoadError";
 import { CalendarDays } from "lucide-react";
 
 const BookingChart: React.FC = () => {
-  const theme = useTheme();
-  const isXs = useMediaQuery(theme.breakpoints.down("xs"));
-  const isSm = useMediaQuery(theme.breakpoints.between("sm", "md"));
-  const isMd = useMediaQuery(theme.breakpoints.between("md", "lg"));
-  const isLg = useMediaQuery(theme.breakpoints.up("lg"));
+  const { t } = useTranslation();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  let chartWidth;
-  if (isXs) {
-    chartWidth = 300;
-  } else if (isSm) {
-    chartWidth = 400;
-  } else if (isMd) {
-    chartWidth = 500;
-  } else if (isLg) {
-    chartWidth = 700;
-  }
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
+      setError(false);
       try {
         const response = await axiosWithToken("/dashboard/bookingCountsLast16Months");
         const formattedData = response.data.map(
@@ -43,13 +33,14 @@ const BookingChart: React.FC = () => {
         setData(formattedData);
       } catch (error) {
         console.error("Error fetching data:", error);
+        setError(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [attempt]);
 
   return (
     <Box>
@@ -69,12 +60,12 @@ const BookingChart: React.FC = () => {
             variant="h6"
             sx={{
               fontWeight: 600,
-              color: "#1a237e",
+              color: "#1e3a8a",
               textTransform: "uppercase",
               letterSpacing: "0.5px"
             }}
           >
-            Monthly Booking Summary
+            {t("dashboard.bookingSummary")}
           </Typography>
         </Box>
 
@@ -96,14 +87,15 @@ const BookingChart: React.FC = () => {
             }}>
               <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
               <Typography variant="body2" color="textSecondary">
-                Loading chart data...
+                {t("dashboard.loading")}
               </Typography>
             </Box>
+          ) : error ? (
+            <LoadError message={t("dashboard.loadError")} onRetry={() => setAttempt(attempt + 1)} />
           ) : data.length > 0 ? (
             <BarChart
               xAxis={[{
                 dataKey: "name",
-                label: "Month",
                 scaleType: "band",
                 tickLabelStyle: {
                   angle: 45,
@@ -113,14 +105,14 @@ const BookingChart: React.FC = () => {
               }]}
               series={[{
                 dataKey: "bookings",
-                label: "Bookings",
-                color: "#3f51b5",
+                label: t("dashboard.bookings"),
+                color: PRIMARY,
                 highlightScope: {
                   highlighted: 'item',
                   faded: 'global'
                 },
               }]}
-              width={chartWidth}
+              margin={{ bottom: 60 }}
               height={400}
               dataset={data}
               sx={{
@@ -141,7 +133,7 @@ const BookingChart: React.FC = () => {
             />
           ) : (
             <Typography variant="body1" color="textSecondary">
-              No booking data available
+              {t("dashboard.noData")}
             </Typography>
           )}
         </Box>

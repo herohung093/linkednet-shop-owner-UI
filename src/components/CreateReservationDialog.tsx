@@ -17,7 +17,9 @@ import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { axiosWithToken } from "../utils/axios";
 import moment from "moment";
 import LoadingButton from "@mui/lab/LoadingButton";
+import { useTranslation } from "react-i18next";
 import ActionResultDialog from "./dialogs/ActionResultDialog";
+import ConfirmDialog from "./dialogs/ConfirmDialog";
 import { RootState } from "../redux toolkit/store";
 import { useSelector } from "react-redux";
 import RemoveCircleIcon from "@mui/icons-material/RemoveCircle";
@@ -77,13 +79,14 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
   existingReservation,
   selectedSlotTime,
 }) => {
+  const { t } = useTranslation();
   // Form handling with React Hook Form
   const {
     control,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
     reset,
   } = useForm<FormData>({
     defaultValues: {
@@ -196,6 +199,10 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
 
   // Add local state for editable date in edit mode
   const [editableDate, setEditableDate] = useState<moment.Moment | null>(selectedDate);
+
+  // Changes that react-hook-form doesn't track
+  const [dateChanged, setDateChanged] = useState<boolean>(false);
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState<boolean>(false);
 
   // Flag to track when date sync is complete to prevent premature availability fetches
   const [isDateSynced, setIsDateSynced] = useState<boolean>(false);
@@ -347,7 +354,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
     // Only fetch availability if dialog is open AND we have valid date and staff AND date is synced
     if (
       isCreateDialogOpen &&
-      editableDate &&
+      editableDate?.isValid() &&
       selectedStaff !== undefined &&
       selectedStaff !== null &&
       isMounted.current &&
@@ -564,7 +571,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
     if (!guests[0].selectedAvailability) {
       return {
         valid: false,
-        errorMessage: "Please select an appointment time"
+        errorMessage: t("booking.error.time")
       };
     }
 
@@ -583,29 +590,29 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
     const isPhoneValid = isPhoneRequired ? data.phone.match(/^04\d{8}$/) : true;
 
     // First check for phone and date, which are common requirements
-    if (!editableDate) {
-      setActionResultMessage("Please select a valid date");
+    if (!editableDate?.isValid()) {
+      setActionResultMessage(t("booking.error.date"));
       setActionResultType("failure");
       setActionResultOpen(true);
       return;
     }
     
     if (isPhoneRequired && !data.phone) {
-      setActionResultMessage("Phone number is required for non-walk-in bookings.");
+      setActionResultMessage(t("booking.error.phoneRequired"));
       setActionResultType("failure");
       setActionResultOpen(true);
       return;
     } 
     
     if (isPhoneRequired && !isPhoneValid) {
-      setActionResultMessage("Phone number must be a valid 10-digit Australian mobile number starting with 04.");
+      setActionResultMessage(t("booking.error.phoneFormat"));
       setActionResultType("failure");
       setActionResultOpen(true);
       return;
     }
     
     if (!data.firstName) {
-      setActionResultMessage("First name is required");
+      setActionResultMessage(t("booking.error.firstName"));
       setActionResultType("failure");
       setActionResultOpen(true);
       return;
@@ -757,27 +764,37 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
     try {
       if (isEditMode) {
         await axiosWithToken.put("/reservation/", reservationData);
-        setActionResultMessage("Booking updated successfully!");
+        setActionResultMessage(t("booking.updated"));
       } else {
         await axiosWithToken.post("/reservation/", reservationData);
-        setActionResultMessage("Booking created successfully!");
+        setActionResultMessage(t("booking.created"));
       }
       setActionResultType("success");
-      handleCreateDialogClose();
+      handleClose();
       onReservationCreated();
     } catch (error: any) {
       console.error(`Error ${isEditMode ? "updating" : "creating"} reservation:`, error);
       // Extract error message from the API response
       const errorMessage = error.response?.data?.message || 
-        `Failed to ${isEditMode ? "update" : "create"} reservation. Please try again or contact admin for support.`;
+        t(isEditMode ? "booking.updateFailed" : "booking.createFailed");
       setActionResultMessage(errorMessage);
       setActionResultType("failure");
     } finally {
       setActionResultOpen(true);
       setIsCreating(false);
-      if (actionResultType === "success") {
-        handleClose();
-      }
+    }
+  };
+
+  /**
+   * Close the dialog, but ask first if that would lose what the user entered
+   */
+  const requestClose = () => {
+    if (isCreating) return;
+    const hasSearchText = !isEditMode && customerSearchInput.trim() !== "";
+    if (isDirty || dateChanged || hasSearchText) {
+      setConfirmDiscardOpen(true);
+    } else {
+      handleClose();
     }
   };
 
@@ -788,6 +805,8 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
     // Only proceed if still mounted
     if (isMounted.current) {
       handleCreateDialogClose();
+      setConfirmDiscardOpen(false);
+      setDateChanged(false);
       setCustomerResults([]);
       setCustomerSearchInput(""); // Reset dedicated search input
       setSelectedCustomer(null); // Reset selected customer state
@@ -806,6 +825,8 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
             guestServices: null,
             totalPrice: 0,
             totalEstimatedTime: 0,
+            selectedStaff: "0",
+            selectedAvailability: "",
           },
         ],
         walkInBooking: true, // Reset walkInBooking on close
@@ -830,15 +851,17 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
     setAvailabilityDropdownOpen(false);
   };
 
-  // When date changes in edit mode, clear availability selections and set staff based on guest count
+  // When the date changes, clear availability selections and set staff based on guest count
   const handleDateChange = (newDate: moment.Moment | null) => {
     setEditableDate(newDate);
+    setDateChanged(true);
 
     // If multiple guests, always set staff to "Any" (0)
     // For single guest, also use "Any" (0) initially to load available times
     const staffValue = "0"; // Always use "0" (Any) initially when date changes
     setValue("selectedStaff", staffValue);
 
+    setValue("guests.0.selectedAvailability", ""); // The old time may not be free on the new date
     setValue("selectedAvailability", ""); // Clear availability selection
     setStaffAvailability([]); // Clear availability list
 
@@ -909,7 +932,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
       <LocalizationProvider dateAdapter={AdapterMoment}>
         <Dialog 
           open={isCreateDialogOpen} 
-          onClose={handleClose}
+          onClose={requestClose}
           maxWidth="sm"
           fullWidth
           disableEnforceFocus
@@ -928,14 +951,13 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
             className="dialog-title" 
             style={{ cursor: "grab", userSelect: "none" }}
           >
-            {isEditMode ? "Edit Reservation" : "Create Reservation"}
+            {t(isEditMode ? "booking.editTitle" : "booking.createTitle")}
           </DialogTitle>
           
           <DialogContent>
             {/* Date field */}
-            {isEditMode ? (
-              <DatePicker
-                label="Date"
+            <DatePicker
+                label={t("booking.date")}
                 value={editableDate}
                 onChange={handleDateChange}
                 format="DD/MM/YYYY"
@@ -945,17 +967,8 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                     margin: "normal",
                   },
                 }}
-                disablePast
+                disablePast={isEditMode}
               />
-            ) : (
-              <TextField
-                label="Date"
-                value={editableDate ? editableDate.format("DD/MM/YYYY") : ""}
-                fullWidth
-                margin="normal"
-                disabled
-              />
-            )}
 
             {/* Dedicated Customer Search Autocomplete */}
             <Autocomplete
@@ -981,9 +994,9 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
               onChange={(event, newValue) => {
                 if (typeof newValue === 'object' && newValue !== null) {
                   // Populate form fields on selection
-                  setValue("firstName", newValue.firstName || "", { shouldValidate: true });
-                  setValue("lastName", newValue.lastName || "", { shouldValidate: true });
-                  setValue("phone", newValue.phone || "", { shouldValidate: true });
+                  setValue("firstName", newValue.firstName || "", { shouldValidate: true, shouldDirty: true });
+                  setValue("lastName", newValue.lastName || "", { shouldValidate: true, shouldDirty: true });
+                  setValue("phone", newValue.phone || "", { shouldValidate: true, shouldDirty: true });
                   setValue("walkInBooking", false); // Uncheck the walk-in booking checkbox
                   setSelectedCustomer(newValue); // Update the selected customer state
                   setCustomerSearchInput(`${newValue.firstName} ${newValue.lastName} - ${newValue.phone}`); // Keep selected text in input
@@ -1014,7 +1027,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Search For Existing Customer (Name/Phone)"
+                  label={t("booking.searchCustomer")}
                   fullWidth
                   margin="normal"
                 />
@@ -1026,11 +1039,11 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
               name="firstName"
               control={control}
               defaultValue=""
-              rules={{ required: "First name is required" }}
+              rules={{ required: t("booking.error.firstName") }}
               render={({ field, fieldState }) => (
                 <TextField
                   {...field}
-                  label="First Name"
+                  label={t("booking.firstName")}
                   required
                   fullWidth
                   margin="normal"
@@ -1046,7 +1059,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
               render={({ field, fieldState }) => (
                 <TextField
                   {...field}
-                  label="Last Name"
+                  label={t("booking.lastName")}
                   fullWidth
                   margin="normal"
                   error={!!fieldState.error}
@@ -1061,24 +1074,24 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
               control={control}
               rules={{
                 // Keep conditional validation rules
-                required: walkInBooking ? false : "Phone number is required",
+                required: walkInBooking ? false : t("booking.error.phoneRequired"),
                 pattern: walkInBooking ? undefined : {
                   value: /^04\d{8}$/,
-                  message: "Phone number must start with 04 and be 10 digits",
+                  message: t("booking.error.phoneFormat"),
                 },
                 maxLength: walkInBooking ? undefined : {
                   value: 10,
-                  message: "Phone number cannot exceed 10 digits",
+                  message: t("booking.error.phoneFormat"),
                 },
                 minLength: walkInBooking ? undefined : {
                   value: 10,
-                  message: "Phone number must be at least 10 digits",
+                  message: t("booking.error.phoneFormat"),
                 },
               }}
               render={({ field, fieldState }) => (
                 <TextField
                   {...field}
-                  label="Phone"
+                  label={t("booking.phone")}
                   type="tel" 
                   required={!walkInBooking} // Keep dynamic required prop
                   fullWidth
@@ -1111,7 +1124,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                       onChange={(e) => field.onChange(e.target.checked)}
                     />
                   }
-                  label="Once-off Booking (Walk-in)" // Updated label for clarity
+                  label={t("booking.walkIn")} // Updated label for clarity
                 />
               )}
             />
@@ -1140,7 +1153,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                   }
                 }}
               >
-                + Add More Guest
+                {t("booking.addGuest")}
               </Button>
             </div>
             
@@ -1169,6 +1182,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                   </Typography>
                   {guestFields.length > 1 && index > 0 && (
                     <IconButton
+                      aria-label={t("booking.removeGuest", { name: guestFields[index].name })}
                       onClick={() => remove(index)}
                       edge="end"
                     >
@@ -1185,7 +1199,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                   rules={{
                     validate: (value) =>
                       (value && value.length > 0) ||
-                      "At least one service must be selected",
+                      t("booking.error.service"),
                   }}
                   render={({ field, fieldState }) => (
                     <Autocomplete
@@ -1243,7 +1257,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                       renderInput={(params) => (
                         <TextField
                           {...params}
-                          label="Select Services"
+                          label={t("booking.services")}
                           margin="normal"
                           fullWidth
                           error={!!fieldState.error}
@@ -1282,7 +1296,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                         <TextField
                           {...field}
                           select
-                          label="Select Staff"
+                          label={t("booking.staff")}
                           fullWidth
                           margin="normal"
                           error={!!errors.guests?.[index]?.selectedStaff}
@@ -1302,7 +1316,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                             field.onChange(e); // Update form state first
 
                             // Check if should fetch availability
-                            if (editableDate && selectedValue !== undefined && selectedValue !== null) {
+                            if (editableDate?.isValid() && selectedValue !== undefined && selectedValue !== null) {
                               fetchStaffAvailability(editableDate, selectedValue);
                             }
                           }}
@@ -1326,7 +1340,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                       name={`guests.${index}.selectedAvailability`}
                       control={control}
                       defaultValue=""
-                      rules={{ required: "Availability selection is required" }}
+                      rules={{ required: t("booking.error.time") }}
                       render={({ field }) => {
                         // Get the current selectedStaff value for this guest
                         const currentGuestStaff = watch(`guests.${index}.selectedStaff`);
@@ -1353,7 +1367,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                             {...field}
                             select
                             required
-                            label="Select Time"
+                            label={t("booking.time")}
                             fullWidth
                             margin="normal"
                             style={{ flex: 1 }}
@@ -1385,14 +1399,14 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                             {/* Case 1: Loading */}
                             {loadingAvailability && (
                               <MenuItem disabled value="">
-                                Loading available times...
+                                {t("booking.loadingTimes")}
                               </MenuItem>
                             )}
                             
                             {/* Case 2: Not Loading, but no options */}
                             {!loadingAvailability && availableOptions.length === 0 && (
                                <MenuItem disabled value="">
-                                 No available times found.
+                                 {t("booking.noTimes")}
                                </MenuItem>
                             )}
 
@@ -1416,8 +1430,8 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
                   {/* For guests after the first one, show the selected time as text */}
                   {index > 0 && (
                     <TextField
-                      label="Appointment Time"
-                      value={guest1Time || "Same as Guest 1"}
+                      label={t("booking.appointmentTime")}
+                      value={guest1Time || t("booking.sameAsGuest1")}
                       fullWidth
                       margin="normal"
                       style={{ flex: 1 }}
@@ -1439,7 +1453,7 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
               render={({ field }) => (
                 <TextField
                   {...field}
-                  label="Note"
+                  label={t("booking.note")}
                   fullWidth
                   margin="normal"
                   multiline
@@ -1450,51 +1464,38 @@ const CreateReservationDialog: React.FC<CreateReservationDialogProps> = ({
           </DialogContent>
           
           {/* Dialog actions */}
-          <DialogActions>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button
-              variant="contained"
-              color="inherit"
-              className="h-[35px] w-[135px] sm:w-[100px] rounded-md px-[15px]"
-              onClick={handleClose}
-              sx={{
-                backgroundColor: "black",
-                color: "white",
-                borderRadius: "20px",
-                marginLeft: "1rem",
-                textTransform: "none",
-                "&:hover": {
-                  backgroundColor: "grey",
-                },
-              }}
+              variant="outlined"
+              onClick={requestClose}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <LoadingButton
               type="submit"
               variant="contained"
-              className="h-[35px] w-[135px] sm:w-[100px] rounded-md px-[15px]"
               loading={isCreating}
               onClick={handleSubmit(onSubmit)}
               loadingIndicator={
                 <CircularProgress style={{ color: "white" }} size={24} />
               }
-              sx={{
-                backgroundColor: "black",
-                color: "white",
-                borderRadius: "20px",
-                marginLeft: "1rem",
-                textTransform: "none",
-                "&:hover": {
-                  backgroundColor: "grey",
-                },
-              }}
             >
-              {isEditMode ? "Update" : "Create"}
+              {t(isEditMode ? "booking.update" : "booking.create")}
             </LoadingButton>
           </DialogActions>
         </Dialog>
       </LocalizationProvider>
       
+      <ConfirmDialog
+        open={confirmDiscardOpen}
+        title={t("booking.discardTitle")}
+        message={t("booking.discardMessage")}
+        confirmLabel={t("booking.discard")}
+        cancelLabel={t("booking.keepEditing")}
+        onConfirm={handleClose}
+        onCancel={() => setConfirmDiscardOpen(false)}
+      />
+
       {/* Result notification dialog */}
       <ActionResultDialog
         open={actionResultOpen}

@@ -12,7 +12,7 @@ import Fade from '@mui/material/Fade';
 import Divider from '@mui/material/Divider';
 import Button from '@mui/material/Button';
 import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
 import useTheme from '@mui/material/styles/useTheme';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -21,6 +21,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import EmptyNotificationIcon from '@mui/icons-material/NotificationsNone';
 import { axiosWithToken } from '../utils/axios';
 import moment from 'moment';
+import { useTranslation } from "react-i18next";
 import BookingEventDialog from './BookingEventDialog';
 import { parse } from 'date-fns';
 import { getEndTimeForFirstGuest } from '../utils/ReservationUtils';
@@ -29,6 +30,7 @@ import { useNotificationWebSocket } from '../hooks/useNotificationWebSocket';
 const NotificationBadge: React.FC = () => {
   const [notificationCount, setNotificationCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const { t } = useTranslation();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notificationPage, setNotificationPage] = useState(1);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
@@ -269,6 +271,8 @@ const NotificationBadge: React.FC = () => {
       <IconButton
         ref={anchorRef}
         size="small"
+        aria-label={t("nav.notifications", { count: notificationCount })}
+        aria-expanded={showNotifications}
         onClick={() => setShowNotifications(prev => !prev)}
         sx={{
           position: 'relative',
@@ -326,8 +330,9 @@ const NotificationBadge: React.FC = () => {
                 <List sx={{ maxHeight: '60vh', overflow: 'auto', p: 0 }}>
                   {notifications.length > 0 ? (
                     notifications.map((notification, index) => (
-                      <React.Fragment key={notification.id}>
-                        <ListItem
+                      <li key={notification.id}>
+                        <ListItemButton
+                          disableRipple={!(notification.type.includes('BOOKING') && notification.metadata)}
                           onClick={() => handleNotificationClick(notification)}
                           sx={{
                             px: 2,
@@ -392,9 +397,9 @@ const NotificationBadge: React.FC = () => {
                               )}
                             </Box>
                           </Box>
-                        </ListItem>
+                        </ListItemButton>
                         {index < notifications.length - 1 && <Divider />}
-                      </React.Fragment>
+                      </li>
                     ))
                   ) : (
                     <Box

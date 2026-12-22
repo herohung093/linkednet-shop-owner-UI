@@ -1,3 +1,7 @@
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+import moment from "moment";
 import {
   AppBar,
   Box,
@@ -5,6 +9,7 @@ import {
   Collapse,
   Drawer,
   IconButton,
+  List,
   ListItem,
   ListItemButton,
   ListItemText,
@@ -12,28 +17,25 @@ import {
   MenuItem,
   Slide,
   Toolbar,
-  useScrollTrigger,
-  Typography,
   Tooltip,
+  Typography,
+  useMediaQuery,
+  useScrollTrigger,
 } from "@mui/material";
-import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router";
-import { axiosWithToken } from "../utils/axios";
-import NotificationIcon from "./NotificationIcon";
-import HomeIcon from "@mui/icons-material/Home";
-import AccountMenuItem from "./AccountMenuItem";
-import MenuIcon from "@mui/icons-material/Menu";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 import { ExpandLess, ExpandMore } from "@mui/icons-material";
+import HomeIcon from "@mui/icons-material/Home";
 import InfoOutlined from "@mui/icons-material/InfoOutlined";
-import moment from "moment";
+import MenuIcon from "@mui/icons-material/Menu";
+import { axiosWithToken } from "../utils/axios";
+import AccountMenuItem from "./AccountMenuItem";
+import NotificationIcon from "./NotificationIcon";
 
-interface MenuItemProps {
+interface NavItem {
+  id: string;
   label: string;
   path?: string;
-  onClick?: () => void;
-  children?: MenuItemProps[];
+  children?: { label: string; path: string }[];
 }
 
 interface BillingEstimate {
@@ -46,184 +48,119 @@ interface BillingEstimate {
   billingEndDate: string;
 }
 
-interface Props {
-  /**
-   * Injected by the documentation to work in an iframe.
-   * You won't need it on your project.
-   */
-  window?: () => Window;
-  children?: React.ReactElement<any>;
-}
+const HideOnScroll = ({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: React.ReactElement;
+}) => {
+  const trigger = useScrollTrigger();
+  return (
+    <Slide appear={false} direction="down" in={!enabled || !trigger}>
+      {children}
+    </Slide>
+  );
+};
 
-const mainMenuStyle = {
-  color: "black",
-  fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
-  fontWeight: 550,
+const BillingInfo = ({ estimate }: { estimate: BillingEstimate }) => {
+  const { t } = useTranslation();
+  const formatDate = (date: string) => moment(date).format("DD/MM/YYYY");
+
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+      <Typography variant="body2" color="text.secondary">
+        {t("nav.estimatedCosts", { cost: estimate.estimatedCost.toFixed(2) })}
+      </Typography>
+      <Tooltip
+        enterTouchDelay={0}
+        title={
+          <>
+            <p>{t("nav.reservationCount", { count: estimate.reservationCount })}</p>
+            <p>
+              {t("nav.billingPeriod", {
+                start: formatDate(estimate.billingStartDate),
+                end: formatDate(estimate.billingEndDate),
+              })}
+            </p>
+            <p style={{ fontStyle: "italic" }}>{t("nav.costNote")}</p>
+          </>
+        }
+      >
+        <IconButton size="small" aria-label={t("nav.costDetails")}>
+          <InfoOutlined sx={{ fontSize: 16 }} />
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
 };
 
 const MenubarDemo = () => {
-  const [isOpenDrawer, setIsOpenDrawer] = useState<boolean>(false);
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  // The full menu needs about 1100px, so tablets get the drawer too
+  const isCompact = useMediaQuery(theme.breakpoints.down("lg"));
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [expandedItem, setExpandedItem] = useState<string | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [billingEstimate, setBillingEstimate] =
     useState<BillingEstimate | null>(null);
 
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const hasStore = Boolean(localStorage.getItem("storeUuid"));
 
-  const [openMobileChildMenu, setOpenMobileChildMenu] = useState<string | null>(
-    null
-  );
-  const storeConfigUuid = localStorage.getItem("storeUuid");
-
-  const handleMobileItemClick = (label: string) => {
-    setOpenMobileChildMenu(openMobileChildMenu === label ? null : label);
-  };
-
-  const handleManageStoreClick = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-    setOpenMenu("Manage Stores");
-  };
-
-  const handleStaffMenuClick = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-    setOpenMenu("Staff");
-  };
-
-  const handleManagePromotionsClick = (
-    event: React.MouseEvent<HTMLElement>
-  ) => {
-    setAnchorEl(event.currentTarget);
-    setOpenMenu("Manage Promotions");
-  };
-
-  const handleClose = () => {
-    setAnchorEl(null);
-    setOpenMenu(null);
-  };
-
-  const toggleDrawer = () => {
-    setIsOpenDrawer(!isOpenDrawer);
-  };
-
-  const storeMenuItems: MenuItemProps[] = [
-    ...(!storeConfigUuid
-      ? [{ label: "Create Store", path: "/create-store" }]
-      : []),
-      { label: "Store Settings", path: "/store-settings" },
-      { label: "Store Closed Dates", path: "/manage-store-closed-dates" },
-      { label: "Manage Photos", path: "/manage-photos" },
+  const navItems: NavItem[] = [
+    { id: "home", label: t("nav.home"), path: "/dashboard" },
+    {
+      id: "stores",
+      label: t("nav.stores"),
+      children: [
+        ...(hasStore
+          ? []
+          : [{ label: t("nav.createStore"), path: "/create-store" }]),
+        { label: t("nav.storeSettings"), path: "/store-settings" },
+        { label: t("nav.closedDates"), path: "/manage-store-closed-dates" },
+        { label: t("nav.photos"), path: "/manage-photos" },
+      ],
+    },
+    {
+      id: "staff",
+      label: t("nav.staff"),
+      children: [
+        { label: t("nav.staffList"), path: "/staff" },
+        { label: t("nav.daysOff"), path: "/staff-unavailability" },
+        { label: t("nav.extraShifts"), path: "/staff-extra-working-days" },
+      ],
+    },
+    { id: "services", label: t("nav.services"), path: "/services" },
+    { id: "bookings", label: t("nav.bookings"), path: "/manage-bookings" },
+    { id: "customers", label: t("nav.customers"), path: "/manage-customers" },
+    {
+      id: "promotions",
+      label: t("nav.promotions"),
+      children: [
+        { label: t("nav.createPromotion"), path: "/create-promotion" },
+        { label: t("nav.promotionList"), path: "/manage-promotions" },
+      ],
+    },
   ];
 
-  const staffMenuItems: MenuItemProps[] = [
-    { label: "Staff", path: "/staff" },
-    { label: "Staff Days Off", path: "/staff-unavailability" },
-    { label: "Extra Shifts", path: "/staff-extra-working-days" },
-  ];
+  // Pages that are opened from another page belong to that page's menu item
+  const activePath = pathname.startsWith("/customer-bookings-history")
+    ? "/manage-customers"
+    : pathname === "/edit-booking"
+    ? "/manage-bookings"
+    : pathname;
+  const isActive = (item: NavItem) =>
+    item.path === activePath ||
+    Boolean(item.children?.some((child) => child.path === activePath));
 
-  const managePromotionsMenuItems: MenuItemProps[] = [
-    { label: "Create Promotion", path: "/create-promotion" },
-    { label: "Promotions", path: "/manage-promotions" },
-  ];
-
-  const mainMenuItems: MenuItemProps[] = [
-    { label: "Home", path: "/dashboard" },
-    { label: "Manage Stores", children: storeMenuItems },
-    { label: "Staff", children: staffMenuItems },
-    { label: "Services", path: "/services" },
-    { label: "Manage Bookings", path: "/manage-bookings" },
-    { label: "Manage Customers", path: "/manage-customers" },
-    { label: "Manage Promotions", children: managePromotionsMenuItems },
-  ];
-
-  // Define paths where specific menu items should be hidden
-  const hiddenPaths = {
-    updatePayment: ["/update-payment-details"],
-  };
-
-  function HideOnScroll(props: Props) {
-    const { children, window } = props;
-    // Note that you normally won't need to set the window ref as useScrollTrigger
-    // will default to window.
-    // This is only being set here because the demo is in an iframe.
-    const trigger = useScrollTrigger({
-      target: window ? window() : undefined,
-    });
-
-    return (
-      <Slide appear={false} direction="down" in={!trigger}>
-        {children ?? <div />}
-      </Slide>
-    );
-  }
-
-  const drawerMenuList = () => (
-    <Box
-      sx={{
-        width: 200,
-        display: "flex",
-        flexDirection: "column",
-        height: "95vh",
-        gap: "0rem",
-      }}
-      role="presentation"
-      onKeyDown={toggleDrawer}
-    >
-      {mainMenuItems.map((item, index) => (
-        <div key={index}>
-          <ListItem sx={{ paddingTop: "0px", paddingBottom: "0px" }}>
-            <ListItemButton
-              onClick={() => {
-                if (item.children) {
-                  handleMobileItemClick(item.label);
-                } else {
-                  toggleDrawer();
-                  item.path && navigate(item.path);
-                }
-              }}
-            >
-              <ListItemText primary={item.label} />
-              {item.children ? (
-                openMobileChildMenu === item.label ? (
-                  <ExpandLess />
-                ) : (
-                  <ExpandMore />
-                )
-              ) : null}
-            </ListItemButton>
-          </ListItem>
-          {item.children && (
-            <Collapse
-              in={openMobileChildMenu === item.label}
-              timeout="auto"
-              unmountOnExit
-            >
-              {item.children.map((child, childIndex) => (
-                <ListItem key={childIndex} sx={{ paddingLeft: 4 }}>
-                  <ListItemButton
-                    onClick={() => {
-                      toggleDrawer();
-                      child.path && navigate(child.path);
-                    }}
-                  >
-                    <ListItemText primary={child.label} />
-                  </ListItemButton>
-                </ListItem>
-              ))}
-            </Collapse>
-          )}
-        </div>
-      ))}
-    </Box>
-  );
-
-  // Fetch estimated cost from API using axiosWithToken
   useEffect(() => {
     const fetchEstimatedCost = async () => {
       try {
-        // Using axiosWithToken instead of fetch
         const response = await axiosWithToken.get<BillingEstimate>(
           "/billing/estimate"
         );
@@ -236,311 +173,180 @@ const MenubarDemo = () => {
     fetchEstimatedCost();
   }, []);
 
+  const openDrawer = () => {
+    // Show where the user is when the drawer opens
+    setExpandedItem(
+      navItems.find((item) => item.children && isActive(item))?.id ?? null
+    );
+    setIsDrawerOpen(true);
+  };
+
+  const closeMenu = () => {
+    setAnchorEl(null);
+    setOpenMenu(null);
+  };
+
+  const goTo = (path: string) => {
+    closeMenu();
+    setIsDrawerOpen(false);
+    navigate(path);
+  };
+
+  const renderDrawerItem = (item: NavItem) => {
+    const active = isActive(item);
+    const expanded = expandedItem === item.id;
+    return (
+      <li key={item.id}>
+        <ListItemButton
+          selected={active}
+          aria-current={active && item.path ? "page" : undefined}
+          aria-expanded={item.children ? expanded : undefined}
+          onClick={() =>
+            item.path
+              ? goTo(item.path)
+              : setExpandedItem(expanded ? null : item.id)
+          }
+        >
+          <ListItemText
+            primary={item.label}
+            primaryTypographyProps={{ fontWeight: active ? 600 : 400 }}
+          />
+          {item.children && (expanded ? <ExpandLess /> : <ExpandMore />)}
+        </ListItemButton>
+        {item.children && (
+          <Collapse in={expanded} timeout="auto" unmountOnExit>
+            <List disablePadding>
+              {item.children.map((child) => (
+                <ListItem key={child.path} disablePadding>
+                  <ListItemButton
+                    sx={{ pl: 4 }}
+                    selected={child.path === activePath}
+                    aria-current={child.path === activePath ? "page" : undefined}
+                    onClick={() => goTo(child.path)}
+                  >
+                    <ListItemText primary={child.label} />
+                  </ListItemButton>
+                </ListItem>
+              ))}
+            </List>
+          </Collapse>
+        )}
+      </li>
+    );
+  };
+
+  const renderBarItem = (item: NavItem) => {
+    const active = isActive(item);
+    const menuId = `${item.id}-menu`;
+    const buttonId = `${item.id}-button`;
+    return (
+      <Box key={item.id}>
+        <Button
+          id={buttonId}
+          aria-label={item.id === "home" ? item.label : undefined}
+          aria-current={active ? (item.path ? "page" : "true") : undefined}
+          aria-haspopup={item.children ? "menu" : undefined}
+          aria-expanded={item.children ? openMenu === item.id : undefined}
+          aria-controls={openMenu === item.id ? menuId : undefined}
+          endIcon={item.children ? <ExpandMore /> : undefined}
+          onClick={(event) => {
+            if (item.path) {
+              goTo(item.path);
+            } else {
+              setAnchorEl(event.currentTarget);
+              setOpenMenu(item.id);
+            }
+          }}
+          sx={{
+            minWidth: 44,
+            minHeight: 44,
+            px: 1.25,
+            whiteSpace: "nowrap",
+            fontWeight: 600,
+            color: active ? "primary.dark" : "text.primary",
+            backgroundColor: active
+              ? alpha(theme.palette.primary.main, 0.1)
+              : "transparent",
+          }}
+        >
+          {item.id === "home" ? <HomeIcon /> : item.label}
+        </Button>
+        {item.children && (
+          <Menu
+            id={menuId}
+            anchorEl={anchorEl}
+            open={openMenu === item.id}
+            onClose={closeMenu}
+            MenuListProps={{ "aria-labelledby": buttonId }}
+          >
+            {item.children.map((child) => (
+              <MenuItem
+                key={child.path}
+                selected={child.path === activePath}
+                aria-current={child.path === activePath ? "page" : undefined}
+                onClick={() => goTo(child.path)}
+              >
+                {child.label}
+              </MenuItem>
+            ))}
+          </Menu>
+        )}
+      </Box>
+    );
+  };
+
   return (
     <div>
-      {isMobile && (
-        <Box sx={{ flexGrow: 1 }}>
-          <HideOnScroll>
-            <AppBar position="fixed" sx={{ background: "white" }}>
-              <Toolbar variant="dense">
-                <Box
-                  sx={{
-                    flexDirection: "row",
-                    flexGrow: 1,
-                    justifyContent: "space-between",
-                    display: { xs: "flex", md: "none" },
-                  }}
-                >
-                    <Box>
-                      <IconButton
-                        onClick={toggleDrawer}
-                        edge="start"
-                        color="inherit"
-                        aria-label="menu"
-                        sx={{ mr: 2 }}
-                      >
-                        <MenuIcon sx={{ color: "black" }} />
-                      </IconButton>
-                    </Box>
-                  <Box sx={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                    {billingEstimate && (
-                      <>
-                        <Tooltip title="Estimated Monthly Cost">
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: "rgb(91, 105, 135)",
-                              fontSize: "14px",
-                            }}
-                          >
-                            Estimated costs: $
-                            {billingEstimate.estimatedCost.toFixed(2)}
-                          </Typography>
-                        </Tooltip>
-                        <Tooltip
-                          title={
-                            <div>
-                              <p>
-                                Reservation Count:{" "}
-                                {billingEstimate.reservationCount}
-                              </p>
-                              <p>
-                                Billing Period:{" "}
-                                {moment(
-                                  billingEstimate.billingStartDate
-                                ).format("DD/MM/YYYY")}{" "}
-                                -{" "}
-                                {moment(
-                                  billingEstimate.billingEndDate
-                                ).format("DD/MM/YYYY")}
-                              </p>
-                              <p style={{ fontSize: "12px", fontStyle: "italic" }}>
-                                Note: Walk-in and cancelled bookings are not included
-                              </p>
-                            </div>
-                          }
-                        >
-                          <InfoOutlined
-                            sx={{ color: "rgb(91, 105, 135)", fontSize: "16px" }}
-                          />
-                        </Tooltip>
-                      </>
-                    )}
-                    <NotificationIcon />
-                    <AccountMenuItem />
-                  </Box>
-                </Box>
-              </Toolbar>
-            </AppBar>
-          </HideOnScroll>
-          <Drawer anchor="left" open={isOpenDrawer} onClose={toggleDrawer}>
-            {drawerMenuList()}
-          </Drawer>
-        </Box>
-      )}
-
-      <>
-        {!isMobile && (
-          <AppBar position="fixed" sx={{ background: "white" }}>
-            <Toolbar>
-              <Box
-                sx={{
-                  flexGrow: 1,
-                  display: { xs: "flex", md: "flex", lg: "flex" },
-                  justifyContent: "space-between",
-                }}
+      <HideOnScroll enabled={isCompact}>
+        <AppBar
+          position="fixed"
+          sx={{ backgroundColor: "background.paper", color: "text.primary" }}
+        >
+          <Toolbar
+            variant={isCompact ? "dense" : "regular"}
+            sx={{ justifyContent: "space-between", gap: 1 }}
+          >
+            {isCompact ? (
+              <IconButton
+                edge="start"
+                color="inherit"
+                aria-label={t("nav.menu")}
+                aria-expanded={isDrawerOpen}
+                onClick={openDrawer}
               >
-                  <Box
-                    sx={{
-                      display: "flex",
-                      gap: "2rem",
-                    }}
-                  >
-                    <Button
-                      onClick={() => navigate("/dashboard")}
-                      sx={{
-                        color: "black",
-                      }}
-                    >
-                      <HomeIcon />
-                    </Button>
-                    <div>
-                      <Button
-                        id="manage-store-menu"
-                        onClick={handleManageStoreClick}
-                        sx={mainMenuStyle}
-                      >
-                        Manage Stores
-                      </Button>
-                      <Menu
-                        id="manage-store-menu"
-                        aria-labelledby="manage-store-button"
-                        anchorEl={anchorEl}
-                        keepMounted
-                        open={openMenu === "Manage Stores"}
-                        onClose={handleClose}
-                        anchorOrigin={{
-                          vertical: "bottom",
-                          horizontal: "left",
-                        }}
-                        transformOrigin={{
-                          vertical: "top",
-                          horizontal: "left",
-                        }}
-                        MenuListProps={{
-                          "aria-labelledby": "basic-button",
-                        }}
-                      >
-                        {storeMenuItems.map((item, index) => (
-                          <MenuItem
-                            key={index}
-                            onClick={() => {
-                              handleClose();
-                              item.path && navigate(item.path);
-                            }}
-                          >
-                            {item.label}
-                          </MenuItem>
-                        ))}
-                      </Menu>
-                    </div>
-                    <div>
-                      <Button
-                        id="staff-menu"
-                        onClick={handleStaffMenuClick}
-                        sx={mainMenuStyle}
-                      >
-                        Staff
-                      </Button>
-                      <Menu
-                        id="staff-menu"
-                        aria-labelledby="staff-button"
-                        anchorEl={anchorEl}
-                        keepMounted
-                        open={openMenu === "Staff"}
-                        onClose={handleClose}
-                        anchorOrigin={{
-                          vertical: "bottom",
-                          horizontal: "left",
-                        }}
-                        transformOrigin={{
-                          vertical: "top",
-                          horizontal: "left",
-                        }}
-                        MenuListProps={{
-                          "aria-labelledby": "staff-button",
-                        }}
-                      >
-                        {staffMenuItems.map((item, index) => (
-                          <MenuItem
-                            key={index}
-                            onClick={() => {
-                              handleClose();
-                              item.path && navigate(item.path);
-                            }}
-                          >
-                            {item.label}
-                          </MenuItem>
-                        ))}
-                      </Menu>
-                    </div>
-                    <Button
-                      onClick={() => navigate("/services")}
-                      sx={{
-                        color: "black",
-                        fontFamily:
-                          '"Roboto", "Helvetica", "Arial", sans-serif',
-                        fontWeight: 550,
-                      }}
-                    >
-                      Services
-                    </Button>
-                    <Button
-                      onClick={() => navigate("/manage-bookings")}
-                      sx={mainMenuStyle}
-                    >
-                      Manage Bookings
-                    </Button>
-                    <Button
-                      onClick={() => navigate("/manage-customers")}
-                      sx={mainMenuStyle}
-                    >
-                      Manage Customer
-                    </Button>
-                    <div>
-                      <Button
-                        id="manage-store-menu"
-                        onClick={handleManagePromotionsClick}
-                        sx={mainMenuStyle}
-                      >
-                        Manage Promotions
-                      </Button>
-                      <Menu
-                        id="manage-promotions-menu"
-                        aria-labelledby="manage-promotions-button"
-                        anchorEl={anchorEl}
-                        keepMounted
-                        open={openMenu === "Manage Promotions"}
-                        onClose={handleClose}
-                        anchorOrigin={{
-                          vertical: "bottom",
-                          horizontal: "left",
-                        }}
-                        transformOrigin={{
-                          vertical: "top",
-                          horizontal: "left",
-                        }}
-                        MenuListProps={{
-                          "aria-labelledby": "basic-button",
-                        }}
-                      >
-                        {managePromotionsMenuItems.map((item, index) => (
-                          <MenuItem
-                            key={index}
-                            onClick={() => {
-                              handleClose();
-                              item.path && navigate(item.path);
-                            }}
-                          >
-                            {item.label}
-                          </MenuItem>
-                        ))}
-                      </Menu>
-                    </div>
-                  </Box>
-                <Box sx={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                  {billingEstimate && (
-                    <>
-                      <Tooltip title="Estimated Monthly Cost">
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            color: "rgb(91, 105, 135)",
-                            fontSize: "14px",
-                          }}
-                        >
-                          Estimated costs: $
-                          {billingEstimate.estimatedCost.toFixed(2)}
-                        </Typography>
-                      </Tooltip>
-                      <Tooltip
-                        title={
-                          <div>
-                            <p>
-                              Reservation Count:{" "}
-                              {billingEstimate.reservationCount}
-                            </p>
-                            <p>
-                              Billing Period:{" "}
-                              {moment(
-                                billingEstimate.billingStartDate
-                              ).format("DD/MM/YYYY")}{" "}
-                              -{" "}
-                              {moment(
-                                billingEstimate.billingEndDate
-                              ).format("DD/MM/YYYY")}
-                            </p>
-                            <p style={{ fontSize: "12px", fontStyle: "italic" }}>
-                              Note: Walk-in and cancelled bookings are not included
-                            </p>
-                          </div>
-                        }
-                      >
-                        <InfoOutlined
-                          sx={{ color: "rgb(91, 105, 135)", fontSize: "16px" }}
-                        />
-                      </Tooltip>
-                    </>
-                  )}
-                  <NotificationIcon />
-                  <AccountMenuItem />
-                </Box>
+                <MenuIcon />
+              </IconButton>
+            ) : (
+              <Box
+                component="nav"
+                aria-label={t("nav.main")}
+                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+              >
+                {navItems.map(renderBarItem)}
               </Box>
-            </Toolbar>
-          </AppBar>
-        )}
-        <Box sx={{ height: "64px" }} />
-      </>
+            )}
+            <Box
+              sx={{ display: "flex", gap: 0.5, alignItems: "center", minWidth: 0 }}
+            >
+              {billingEstimate && <BillingInfo estimate={billingEstimate} />}
+              <NotificationIcon />
+              <AccountMenuItem />
+            </Box>
+          </Toolbar>
+        </AppBar>
+      </HideOnScroll>
+
+      <Drawer
+        anchor="left"
+        open={isCompact && isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+      >
+        <Box component="nav" aria-label={t("nav.main")} sx={{ width: 264 }}>
+          <List>{navItems.map(renderDrawerItem)}</List>
+        </Box>
+      </Drawer>
+
+      <Box sx={{ height: "64px" }} />
     </div>
   );
 };
