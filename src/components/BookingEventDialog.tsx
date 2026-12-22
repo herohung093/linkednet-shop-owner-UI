@@ -199,11 +199,12 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
             }
           }}
         >
-          <Dialog.Overlay className="overlay-dialog data-[state=open]:animate-overlayShow" />
+          {/* Above the MUI Fab (z-index 1050), below the MUI AppBar (1100) */}
+          <Dialog.Overlay className="overlay-dialog z-[1060] data-[state=open]:animate-overlayShow" />
           {/* Apply drag logic directly to Dialog.Content */}
           <Dialog.Content
             ref={dialogRef} // Attach ref here
-            className="data-[state=open]:animate-contentShow content-dialog z-20"
+            className="data-[state=open]:animate-contentShow content-dialog z-[1060]"
             aria-describedby={undefined}
             style={{
               maxHeight: "80vh",
@@ -233,7 +234,7 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
             {/* Keep the rest of the content directly inside Dialog.Content */}
             <div>
               {selectedEvent && (
-                <div className="grid gap-3" style={{ gridTemplateColumns: "90px 1fr" }}>
+                <div className="grid gap-3" style={{ gridTemplateColumns: "90px minmax(0, 1fr)" }}>
                   {/* Booking ID */}
                   <label className="text-[14px] text-slate-600 py-1">Booking ID</label>
                   <div className="flex items-center">
@@ -262,7 +263,9 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
                         fontSize: "13px",
                         paddingRight: "0.5rem",
                         paddingLeft: "0.5rem",
-                        whiteSpace: "nowrap",
+                        // IconButton never shrinks, so cap it to let the text wrap
+                        maxWidth: "100%",
+                        textAlign: "left",
                         '&.Mui-disabled': {
                           color: 'rgba(0, 0, 0, 0.38)',
                         },
@@ -289,7 +292,7 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
 
                   {/* Status */}
                   <label className="text-[14px] text-slate-600 py-1">Status</label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Select.Root
                       value={selectedEvent.data.status}
                       onValueChange={handleStatusChange}
@@ -331,7 +334,7 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
 
                   {/* Customer */}
                   <label className="text-[14px] text-slate-600 py-1">Customer</label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="Input">
                       {selectedEvent.data.customer.firstName}{" "}
                       {selectedEvent.data.customer.lastName}
@@ -454,7 +457,7 @@ const BookingEventDialog: React.FC<BookingEventDialogProps> = ({
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "auto auto",
+                      gridTemplateColumns: "minmax(0, 1fr) auto",
                       gap: "4px 8px",
                       alignItems: "center",
                       color: "#334155"
