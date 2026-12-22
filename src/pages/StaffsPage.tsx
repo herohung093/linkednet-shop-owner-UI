@@ -160,6 +160,7 @@ const StaffsPage: React.FC = () => {
                 value={searchTerm}
                 onChange={handleSearchChange}
                 placeholder="Search staff..."
+                inputProps={{ "aria-label": "Search staff" }}
                 variant="outlined"
                 size="small"
                 InputProps={{
@@ -184,7 +185,7 @@ const StaffsPage: React.FC = () => {
                     maxWidth: { xs: '50%', sm: 200 }
                   }}
                 >
-                  <Select value={filter} onChange={handleFilterChange}>
+                  <Select value={filter} onChange={handleFilterChange} inputProps={{ "aria-label": "Filter staff" }}>
                     <MenuItem value="true">Active Staff</MenuItem>
                     <MenuItem value="false">All Staff</MenuItem>
                   </Select>

@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { axiosInstance } from "../utils/axios";
 import { Cross2Icon } from "@radix-ui/react-icons";
+import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router";
 import { CircularProgress } from "@mui/material";
 
 const ForgotPasswordDialog: React.FC = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,7 +19,7 @@ const ForgotPasswordDialog: React.FC = () => {
 
   const handleNextClick = async () => {
     if (!validateEmail(email)) {
-      setError("Please enter a valid email address");
+      setError("forgot.invalidEmail");
       return;
     }
 
@@ -30,7 +32,7 @@ const ForgotPasswordDialog: React.FC = () => {
       });
       navigate("/reset-password-verification", { replace: true });
     } catch (error) {
-      setError("Failed to process request. Please try again.");
+      setError("forgot.failed");
     } finally {
       setLoading(false);
     }
@@ -39,8 +41,8 @@ const ForgotPasswordDialog: React.FC = () => {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <button className="text-blue-600 hover:text-blue-800 transition-colors">
-          Reset your password?
+        <button type="button" className="min-h-[44px] text-blue-600 hover:text-blue-800 transition-colors">
+          {t("forgot.trigger")}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -48,24 +50,24 @@ const ForgotPasswordDialog: React.FC = () => {
         <Dialog.Content className="fixed top-[50%] left-[50%] max-h-[85vh] w-[90vw] max-w-[450px] translate-x-[-50%] translate-y-[-50%] rounded-[12px] bg-white p-6 shadow-xl focus:outline-none">
           <div className="mb-6">
             <Dialog.Title className="text-2xl font-bold text-gray-800 mb-2">
-              Reset Password
+              {t("forgot.title")}
             </Dialog.Title>
             <Dialog.Description className="text-gray-600">
-              Enter your email address and we'll send you instructions to reset your password.
+              {t("forgot.description")}
             </Dialog.Description>
           </div>
 
           <div className="space-y-4">
             <div>
               <label 
-                htmlFor="email" 
+                htmlFor="forgot-email" 
                 className="block text-sm font-medium text-gray-700 mb-1"
               >
-                Email Address
+                {t("forgot.email")}
               </label>
               <input
                 type="email"
-                id="email"
+                id="forgot-email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -73,11 +75,11 @@ const ForgotPasswordDialog: React.FC = () => {
                 }}
                 className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors
                   ${error ? 'border-red-500' : 'border-gray-300'}`}
-                placeholder="Enter your email"
+                placeholder={t("forgot.placeholder")}
               />
               {error && (
                 <p className="mt-1 text-sm text-red-600">
-                  {error}
+                  {t(error)}
                 </p>
               )}
             </div>
@@ -85,7 +87,7 @@ const ForgotPasswordDialog: React.FC = () => {
             <div className="flex justify-end gap-3">
               <Dialog.Close asChild>
                 <button className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </Dialog.Close>
               <button
@@ -96,7 +98,7 @@ const ForgotPasswordDialog: React.FC = () => {
                 {loading ? (
                   <CircularProgress size={20} style={{ color: 'white' }} />
                 ) : (
-                  'Next'
+                  t("forgot.next")
                 )}
               </button>
             </div>
@@ -105,7 +107,7 @@ const ForgotPasswordDialog: React.FC = () => {
           <Dialog.Close asChild>
             <button
               className="absolute top-4 right-4 p-1 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label="Close"
+              aria-label={t("common.close")}
             >
               <Cross2Icon />
             </button>

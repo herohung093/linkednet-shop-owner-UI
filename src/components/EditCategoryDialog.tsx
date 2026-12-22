@@ -102,7 +102,7 @@ const EditCategoryDialog: React.FC<EditCategoryDialogType> = ({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild className="sm:hidden">
-        <button>
+        <button className="touch-target" aria-label={`Edit ${serviceType?.type ?? "service type"}`}>
           <MoreVertIcon className="cursor-pointer" />
         </button>
       </Dialog.Trigger>
@@ -155,7 +155,7 @@ const EditCategoryDialog: React.FC<EditCategoryDialogType> = ({
                         className={` rounded ${
                           field.value === level
                             ? "border-blue-700 bg-blue-700 text-white font-bold w-8"
-                            : "bg-slate-300   border-slate-300 border-2 w-8"
+                            : "bg-slate-200 text-slate-800 border-slate-300 border-2 w-8"
                         }`}
                         onClick={() => field.onChange(level)}
                       >

@@ -210,10 +210,14 @@ export default function ManagePromotions() {
     const isActive = sortField === field;
     return (
       <th
-        onClick={() => handleSort(field)}
-        className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer group hover:bg-gray-100 transition-colors"
+        aria-sort={isActive ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
+        className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider group hover:bg-gray-100 transition-colors"
       >
-        <div className="flex items-center space-x-1">
+        <button
+          type="button"
+          onClick={() => handleSort(field)}
+          className="touch-target space-x-1 uppercase tracking-wider"
+        >
           <span>{children}</span>
           <ArrowUpDown
             size={14}
@@ -222,7 +226,7 @@ export default function ManagePromotions() {
             } 
               ${isActive && sortDirection === "desc" ? "rotate-180" : ""}`}
           />
-        </div>
+        </button>
       </th>
     );
   };
@@ -265,6 +269,7 @@ export default function ManagePromotions() {
                 <input
                   type="text"
                   placeholder="Search promotions..."
+                  aria-label="Search promotions"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -273,6 +278,7 @@ export default function ManagePromotions() {
 
               <div className="flex items-center space-x-4">
                 <select
+                  aria-label="Filter by status"
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -286,6 +292,7 @@ export default function ManagePromotions() {
                 </select>
 
                 <select
+                  aria-label="Rows per page"
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
@@ -303,7 +310,7 @@ export default function ManagePromotions() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Promotions table">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -405,20 +412,22 @@ export default function ManagePromotions() {
               </div>
               <div className="flex space-x-2">
                 <button
+                  aria-label="Previous page"
                   onClick={() =>
                     setCurrentPage((prev) => Math.max(1, prev - 1))
                   }
                   disabled={currentPage === 1}
-                  className="p-1 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
+                  className="touch-target p-1.5 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft size={20} />
                 </button>
                 <button
+                  aria-label="Next page"
                   onClick={() =>
                     setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                   }
                   disabled={currentPage === totalPages}
-                  className="p-1 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
+                  className="touch-target p-1.5 rounded-md disabled:text-gray-300 text-gray-500 hover:text-gray-700 disabled:cursor-not-allowed"
                 >
                   <ChevronRight size={20} />
                 </button>

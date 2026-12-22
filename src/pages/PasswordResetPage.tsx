@@ -53,9 +53,11 @@ const PasswordResetPage: React.FC = () => {
             }}
             className="w-full p-2 border border-gray-300 rounded"
             placeholder="Enter new password"
+            aria-label="New password"
           />
           <button
             type="button"
+            aria-label={showNewPassword ? "Hide new password" : "Show new password"}
             onClick={() => setShowNewPassword(!showNewPassword)}
             className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600"
           >
@@ -71,9 +73,11 @@ const PasswordResetPage: React.FC = () => {
             }}
             className="w-full p-2 border border-gray-300 rounded"
             placeholder="Confirm new password"
+            aria-label="Confirm new password"
           />
           <button
             type="button"
+            aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
             className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600"
           >
@@ -87,7 +91,7 @@ const PasswordResetPage: React.FC = () => {
           onClick={handlePasswordReset}
           disabled={!isFormValid}
           className={`w-full flex justify-center items-center h-[40px] ${
-            !isFormValid ? "bg-gray-400" : "bg-slate-900 hover:bg-slate-700"
+            !isFormValid ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
           } text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline`}
         >
           Submit
@@ -113,7 +117,7 @@ const PasswordResetPage: React.FC = () => {
                 localStorage.removeItem("storeUuid");
                 navigate("/login", { replace: true });
               }}
-              className="w-full flex justify-center items-center h-[40px] bg-slate-900 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              className="w-full flex justify-center items-center h-[40px] bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
             >
               Go to Login
             </button>

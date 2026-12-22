@@ -30,10 +30,10 @@ const SkillLevelRadio: React.FC<SkillLevelRadioProps> = ({
           {[1, 2, 3, 4, 5].map((level) => (
             <label
               key={level}
-              className={`flex cursor-pointer  justify-center border-2 text-white rounded-md h-7 w-10 ${
+              className={`flex cursor-pointer  justify-center border-2 rounded-md h-7 w-10 ${
                 formData.skillLevel == level
-                  ? "border-blue-700 bg-blue-700 font-bold "
-                  : "bg-slate-300   border-slate-300 border-2"
+                  ? "border-blue-700 bg-blue-700 text-white font-bold"
+                  : "bg-slate-200 text-slate-800 border-slate-300 border-2"
               }`}
             >
               <input

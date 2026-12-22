@@ -75,7 +75,7 @@ export default function CreatePromotionPage() {
             </button>
           )}
 
-          <div className="flex items-center space-x-4 mb-8">
+          <div className="flex items-center sm:space-x-4 mb-8">
             <Step
               number={1}
               title="Select Customers"
@@ -125,14 +125,14 @@ interface StepProps {
 
 function Step({ number, title, active, completed }: StepProps) {
   return (
-    <div className="flex items-center">
+    <div className="flex items-center" aria-current={active ? "step" : undefined}>
       <div
-        className={`w-8 h-8 rounded-full flex items-center justify-center font-medium text-sm
+        className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-medium text-sm
           ${
             active
               ? "bg-blue-600 text-white"
               : completed
-              ? "bg-green-500 text-white"
+              ? "bg-green-700 text-white"
               : "bg-gray-200 text-gray-600"
           }`}
       >
@@ -140,7 +140,7 @@ function Step({ number, title, active, completed }: StepProps) {
       </div>
       <span
         className={`ml-2 font-medium ${
-          active ? "text-blue-600" : "text-gray-600"
+          active ? "text-blue-600" : "text-gray-600 sr-only sm:not-sr-only sm:ml-2"
         }`}
       >
         {title}
@@ -150,5 +150,5 @@ function Step({ number, title, active, completed }: StepProps) {
 }
 
 function Divider() {
-  return <div className="flex-1 h-px bg-gray-300 mx-4" />;
+  return <div className="flex-1 h-px bg-gray-300 mx-2 sm:mx-4" />;
 }

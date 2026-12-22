@@ -18,7 +18,7 @@ const EmailConfirmationPage: React.FC = () => {
                 </p>
                 <button
                     onClick={handleLoginRedirect}
-                    className="w-full flex justify-center items-center h-[40px] bg-slate-900 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+                    className="w-full flex justify-center items-center h-[40px] bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
                 >
                     Go to Login
                 </button>

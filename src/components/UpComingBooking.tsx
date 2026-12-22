@@ -11,17 +11,21 @@ import { parse } from "date-fns";
 import { axiosWithToken } from "../utils/axios";
 import BookingEventDialog from "./BookingEventDialog";
 import { getEndTimeForFirstGuest } from "../utils/ReservationUtils";
+import { useTranslation } from "react-i18next";
+import LoadError from "./LoadError";
 import { Calendar, Clock } from "lucide-react";
 
 const UpComingBooking: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const { t } = useTranslation();
   const [events, setEvents] = useState<ProcessedEvent[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<ProcessedEvent | null>(null);
   const [isStatusModified, setIsStatusModified] = useState(false);
 
   const fetchReservations = async () => {
+    setError(false);
     try {
       const response = await axiosWithToken.get<Reservation[]>(
         "/dashboard/getFutureBookings"
@@ -29,7 +33,7 @@ const UpComingBooking: React.FC = () => {
       const processedEvents = await convertToProcessedEvents(response.data);
       setEvents(processedEvents);
     } catch (err) {
-      setError("Failed to fetch reservations");
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -101,19 +105,6 @@ const UpComingBooking: React.FC = () => {
     return parse(dateString, "dd/MM/yyyy HH:mm", new Date());
   };
 
-  const getStatusBackgroundColorForAvata = (status: string) => {
-    switch (status) {
-      case "CONFIRMED":
-        return "springgreen";
-      case "PENDING":
-        return "darkorange";
-      case "CANCELLED":
-        return "crimson";
-      default:
-        return "default";
-    }
-  };
-
   const renderLoadingSkeletons = () => (
     <Box sx={{ p: 2 }}>
       {[...Array(3)].map((_, index) => (
@@ -136,12 +127,7 @@ const UpComingBooking: React.FC = () => {
         textAlign: "center"
       }}
     >
-      <Typography variant="h6" color="error" gutterBottom>
-        {error}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        Please try refreshing the page
-      </Typography>
+      <LoadError message={t("dashboard.loadError")} onRetry={fetchReservations} />
     </Box>
   );
 
@@ -159,10 +145,10 @@ const UpComingBooking: React.FC = () => {
     >
       <Calendar size={40} className="text-gray-400" />
       <Typography variant="h6" color="text.secondary">
-        No upcoming bookings
+        {t("dashboard.noUpcoming")}
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        New bookings will appear here
+        {t("dashboard.noUpcomingHint")}
       </Typography>
     </Box>
   );
@@ -195,12 +181,12 @@ const UpComingBooking: React.FC = () => {
             variant="h6"
             sx={{
               fontWeight: 600,
-              color: "#1a237e",
+              color: "#1e3a8a",
               textTransform: "uppercase",
               letterSpacing: "0.5px"
             }}
           >
-            Upcoming Bookings
+            {t("dashboard.upcoming")}
           </Typography>
           {events.length > 0 && (
             <Chip 
@@ -249,7 +235,6 @@ const UpComingBooking: React.FC = () => {
                   <BookingEventListItem
                     event={event}
                     handleEventClick={handleEventClick}
-                    getStatusBackgroundColorForAvata={getStatusBackgroundColorForAvata}
                     displayDate={true}
                   />
                 </React.Fragment>

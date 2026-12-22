@@ -287,10 +287,10 @@ const StoreConfigDialog: React.FC<StoreConfigDialogProps> = ({
             <div className="mt-5 flex justify-end">
               <button
                 type="submit"
-                className={`hover:bg-blue-500 focus:shadow-blue-700 inline-flex h-[35px] w-[135px] items-center justify-center rounded-md px-[15px] font-medium leading-none focus:shadow-[0_0_0_2px] focus:outline-none ${
+                className={`hover:bg-blue-700 focus:shadow-blue-700 inline-flex h-[35px] w-[135px] items-center justify-center rounded-md px-[15px] font-medium leading-none focus:shadow-[0_0_0_2px] focus:outline-none ${
                   !isValid
                     ? "bg-slate-500 text-white"
-                    : "bg-slate-950 text-white"
+                    : "bg-blue-600 text-white"
                 }`}
                 disabled={!isValid}
               >

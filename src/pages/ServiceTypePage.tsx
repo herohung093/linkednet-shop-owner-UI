@@ -201,6 +201,7 @@ const ServiceTypePage: React.FC = () => {
             <FormControl size="small" sx={{ minWidth: 120 }}>
               <Select
                 value={filterStatus}
+                inputProps={{ "aria-label": "Filter by status" }}
                 onChange={handleFilterChange}
                 displayEmpty
                 variant="outlined"
@@ -238,6 +239,8 @@ const ServiceTypePage: React.FC = () => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
+                    flexWrap: { xs: "wrap", sm: "nowrap" },
+                    rowGap: 1,
                     backgroundColor: type.active
                       ? "rgba(76, 175, 80, 0.04)"
                       : "rgba(0, 0, 0, 0.04)",
@@ -248,8 +251,8 @@ const ServiceTypePage: React.FC = () => {
                       display: "flex",
                       alignItems: "center",
                       minWidth: 0,
-                      flex: 1,
-                      mr: 2,
+                      flex: { xs: "1 1 100%", sm: 1 },
+                      mr: { xs: 0, sm: 2 },
                     }}
                   >
                     <Box
@@ -265,11 +268,8 @@ const ServiceTypePage: React.FC = () => {
                         variant="h6"
                         sx={{
                           fontWeight: "medium",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          minWidth: { xs: "100px", sm: "150px" },
-                          maxWidth: { xs: "150px", sm: "200px" },
+                          minWidth: 0,
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {type.type}
@@ -293,6 +293,7 @@ const ServiceTypePage: React.FC = () => {
                       alignItems: "center",
                       gap: 1,
                       flexShrink: 0,
+                      ml: "auto",
                     }}
                   >
                     <ServiceDialog
@@ -307,6 +308,8 @@ const ServiceTypePage: React.FC = () => {
                     />
                     <IconButton
                       onClick={() => toggleExpand(type.id)}
+                      aria-label={`${expandedTypes[type.id] ? "Hide" : "Show"} services in ${type.type}`}
+                      aria-expanded={Boolean(expandedTypes[type.id])}
                       size="small"
                     >
                       {expandedTypes[type.id] ? (

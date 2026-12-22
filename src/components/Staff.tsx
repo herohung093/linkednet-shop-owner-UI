@@ -213,7 +213,16 @@ const Staff: React.FC<StaffProps> = ({ staff, onUpdate, type }) => {
           onClick={() => setOpen(true)}
         >
           <Typography variant="h6" align="center" gutterBottom>
-            {staff.nickname}
+            {/* The card itself is only a mouse shortcut; this button is the accessible control */}
+            <Dialog.Trigger asChild>
+              <button
+                aria-label={`Edit ${staff.nickname}`}
+                className="touch-target px-2 rounded hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {staff.nickname}
+              </button>
+            </Dialog.Trigger>
           </Typography>
 
           <Typography
@@ -287,7 +296,7 @@ const Staff: React.FC<StaffProps> = ({ staff, onUpdate, type }) => {
                   e.stopPropagation();
                   setUnavailabilityOpen(true);
                 }}
-                className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 transition-colors"
+                className="touch-target !justify-start text-left gap-1.5 text-sm text-blue-600 hover:text-blue-800 transition-colors"
               >
                 <CalendarDays size={15} />
                 Manage Days Off
@@ -297,7 +306,7 @@ const Staff: React.FC<StaffProps> = ({ staff, onUpdate, type }) => {
                   e.stopPropagation();
                   setExtraWorkingDayOpen(true);
                 }}
-                className="flex items-center gap-1.5 text-sm text-green-600 hover:text-green-800 transition-colors"
+                className="touch-target !justify-start text-left gap-1.5 text-sm text-green-700 hover:text-green-800 transition-colors"
               >
                 <CalendarPlus size={15} />
                 Extra Shifts
@@ -320,13 +329,13 @@ const Staff: React.FC<StaffProps> = ({ staff, onUpdate, type }) => {
         }
       }}
     >
-      <Dialog.Trigger asChild>
-        {type === "add" ? (
-          <button className="btn-primary w-full">Add Staff</button>
-        ) : (
-          renderStaffCard()
-        )}
-      </Dialog.Trigger>
+      {type === "add" ? (
+        <Dialog.Trigger asChild>
+          <button className="btn-primary w-full px-4 mx-0">Add Staff</button>
+        </Dialog.Trigger>
+      ) : (
+        renderStaffCard()
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className="overlay-dialog data-[state=open]:animate-overlayShow " />
         <Dialog.Content className="data-[state=open]:animate-contentShow content-dialog">
@@ -427,10 +436,10 @@ const Staff: React.FC<StaffProps> = ({ staff, onUpdate, type }) => {
                 <button
                   type="submit"
                   onClick={handleSubmit(onSubmitHandler)}
-                  className={`hover:bg-blue-500 focus:shadow-blue-700 inline-flex h-[35px] w-[135px] items-center justify-center rounded-md px-[15px] font-medium leading-none focus:shadow-[0_0_0_2px] focus:outline-none ${
+                  className={`hover:bg-blue-700 focus:shadow-blue-700 inline-flex h-[44px] min-w-[135px] whitespace-nowrap items-center justify-center rounded-md px-[15px] font-medium leading-none focus:shadow-[0_0_0_2px] focus:outline-none ${
                     !isValid
                       ? "bg-slate-500 text-white"
-                      : "bg-slate-950 text-white"
+                      : "bg-blue-600 text-white"
                   }`}
                   disabled={!isValid}
                 >

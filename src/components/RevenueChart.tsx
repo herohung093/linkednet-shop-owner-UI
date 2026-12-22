@@ -2,43 +2,28 @@
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import useTheme from '@mui/material/styles/useTheme';
+import CircularProgress from '@mui/material/CircularProgress';
 import { LineChart } from "@mui/x-charts/LineChart";
 import { axiosWithToken } from "../utils/axios";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import LoadError from "./LoadError";
 import { DollarSign } from "lucide-react";
 
 const RevenueChart: React.FC = () => {
   const [data, setData] = useState([]);
-  const theme = useTheme();
-  const isXxs = useMediaQuery("(max-width: 370px)");
-  const isXs = useMediaQuery(theme.breakpoints.between("xs", "sm"));
-  const isSm = useMediaQuery(theme.breakpoints.between("sm", "md"));
-  const isMd = useMediaQuery(theme.breakpoints.between("md", "lg"));
-  const isLg = useMediaQuery(theme.breakpoints.between("lg", "xl"));
-  const isXlg = useMediaQuery(theme.breakpoints.up("xl"));
-
-  let chartWidth;
-  if (isXxs) {
-    chartWidth = 320;
-  } else if (isXs) {
-    chartWidth = 360;
-  } else if (isSm) {
-    chartWidth = 750;
-  } else if (isMd) {
-    chartWidth = 350;
-  } else if (isLg) {
-    chartWidth = 400;
-  } else if (isXlg) {
-    chartWidth = 500;
-  }
+  const { t } = useTranslation();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const currentYear = new Date().getFullYear();
   const previousYear = currentYear - 1;
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
+      setError(false);
       try {
         const response = await axiosWithToken.get(
           "/dashboard/mostRecentYearsMonthlyRevenue"
@@ -60,11 +45,14 @@ const RevenueChart: React.FC = () => {
         setData(transformedData);
       } catch (error) {
         console.error("Error fetching data:", error);
+        setError(true);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [attempt]);
 
   return (
     <Box>
@@ -75,19 +63,28 @@ const RevenueChart: React.FC = () => {
             variant="h6"
             sx={{
               fontWeight: 600,
-              color: "#1a237e",
+              color: "#1e3a8a",
               textTransform: "uppercase",
               letterSpacing: "0.5px"
             }}
           >
-            Monthly Revenue Comparison
+            {t("dashboard.revenue")}
           </Typography>
         </Box>
+        {loading || error ? (
+          <Box sx={{ height: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {loading ? (
+              <CircularProgress aria-label={t("dashboard.loading")} />
+            ) : (
+              <LoadError message={t("dashboard.loadError")} onRetry={() => setAttempt(attempt + 1)} />
+            )}
+          </Box>
+        ) : (
         <LineChart
           xAxis={[
             {
               dataKey: "monthName",
-              label: "Month",
+              label: t("common.month"),
               scaleType: "band",
             },
           ]}
@@ -101,10 +98,10 @@ const RevenueChart: React.FC = () => {
               label: `${currentYear}`,
             },
           ]}
-          width={chartWidth}
           height={300}
           dataset={data}
         />
+        )}
       </Paper>
     </Box>
   );

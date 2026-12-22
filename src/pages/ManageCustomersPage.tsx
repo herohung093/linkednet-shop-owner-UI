@@ -20,6 +20,7 @@ import {
 } from "@mui/x-data-grid";
 import { axiosWithToken } from "../utils/axios";
 import moment from "moment";
+import Typography from "@mui/material/Typography";
 import { useMediaQuery } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { Controller, useForm } from "react-hook-form";
@@ -105,10 +106,14 @@ const ManageCustomersPage: React.FC = () => {
       field: "email",
       headerName: "Email",
       width: 200,
-      valueFormatter: (params: string) => formatPhoneNumber(params),
       editable: true,
     },
-    { field: "phone", headerName: "Phone", width: 150 },
+    {
+      field: "phone",
+      headerName: "Phone",
+      width: 150,
+      valueFormatter: (params: string) => formatPhoneNumber(params),
+    },
     {
       field: "blacklisted",
       headerName: "Blocked",
@@ -129,7 +134,10 @@ const ManageCustomersPage: React.FC = () => {
       headerName: "Actions",
       width: 70,
       renderCell: (params) => (
-        <IconButton onClick={(event) => handleMenuOpen(event, params.id)}>
+        <IconButton
+          aria-label={`Actions for ${params.row.firstName} ${params.row.lastName}`}
+          onClick={(event) => handleMenuOpen(event, params.id)}
+        >
           <MoreVertIcon />
         </IconButton>
       ),
@@ -168,7 +176,10 @@ const ManageCustomersPage: React.FC = () => {
       headerName: "Actions",
       width: 70,
       renderCell: (params) => (
-        <IconButton onClick={(event) => handleMenuOpen(event, params.id)}>
+        <IconButton
+          aria-label={`Actions for ${params.row.firstName} ${params.row.lastName}`}
+          onClick={(event) => handleMenuOpen(event, params.id)}
+        >
           <MoreVertIcon />
         </IconButton>
       ),
@@ -288,6 +299,9 @@ const ManageCustomersPage: React.FC = () => {
   return (
     <ResponsiveBox
     >
+      <Typography variant="h5" component="h1" fontWeight="bold" gutterBottom>
+        Manage Customers
+      </Typography>
       <form onSubmit={handleSubmit(onSubmit)}>
         <Box
           sx={{
@@ -360,12 +374,6 @@ const ManageCustomersPage: React.FC = () => {
             variant="contained"
             sx={{
               width: "100%", // Full width on small screens
-              backgroundColor: "black",
-              color: "white",
-              textTransform: "none",
-              "&:hover": {
-                backgroundColor: "black",
-              },
               "@media (min-width:600px)": {
                 width: "200px", // Width for medium and large screens
               },

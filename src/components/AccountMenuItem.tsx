@@ -25,8 +25,13 @@ import { setStoresList, clearStoresList } from "../redux toolkit/storesListSlice
 import { setSelectedStoreRedux, clearSelectedStore } from "../redux toolkit/selectedStoreSlice";
 import { clearUserDetails } from "../redux toolkit/userDetailsSlice";
 import moment from "moment";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import { useTranslation } from "react-i18next";
+import { changeLanguage, Language } from "../i18n";
 
 const AccountMenuItem = () => {
+  const { t, i18n } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -137,9 +142,12 @@ const AccountMenuItem = () => {
 
   return (
     <Box>
-      <Tooltip title="Account settings">
+      <Tooltip title={t("account.settings")}>
         <IconButton
           onClick={handleMenu}
+          aria-label={t("account.settings")}
+          aria-haspopup="menu"
+          aria-expanded={Boolean(anchorEl)}
           size="small"
           sx={{
             ml: 1,
@@ -219,7 +227,7 @@ const AccountMenuItem = () => {
                 mt: 0.5 
               }}
             >
-              Trial period has expired
+              {t("account.trialExpired")}
             </Typography>
           )}
         </Box>
@@ -232,7 +240,7 @@ const AccountMenuItem = () => {
             color="text.secondary"
             sx={{ px: 0.5, mb: 1, display: 'block' }}
           >
-            Current Store
+            {t("account.currentStore")}
           </Typography>
           <SelectStore
             handleStoreChange={handleStoreChange}
@@ -243,11 +251,41 @@ const AccountMenuItem = () => {
 
         <Divider />
 
+        <Box sx={{ px: 2, py: 1.5 }} onClick={(event) => event.stopPropagation()}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ px: 0.5, mb: 1, display: 'block' }}
+          >
+            {t("common.language")}
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            size="small"
+            color="primary"
+            aria-label={t("common.language")}
+            value={i18n.language}
+            onChange={(_event, language: Language | null) => {
+              if (language) changeLanguage(language);
+            }}
+          >
+            <ToggleButton value="en" lang="en" sx={{ minHeight: 44, textTransform: 'none' }}>
+              English
+            </ToggleButton>
+            <ToggleButton value="vi" lang="vi" sx={{ minHeight: 44, textTransform: 'none' }}>
+              Tiếng Việt
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
+
+        <Divider />
+
         <MenuItem onClick={() => navigate("/update-payment-details")}>
           <ListItemIcon>
             <PaymentIcon fontSize="small" />
           </ListItemIcon>
-          Payment Details
+          {t("account.payment")}
           {isTrialExpired() && (
             <Box
               component="span"
@@ -261,7 +299,7 @@ const AccountMenuItem = () => {
                 color: 'white',
               }}
             >
-              Required
+              {t("account.required")}
             </Box>
           )}
         </MenuItem>
@@ -271,7 +309,7 @@ const AccountMenuItem = () => {
             <ListItemIcon>
               <ReceiptIcon fontSize="small" />
             </ListItemIcon>
-            Invoice Portal
+            {t("account.invoices")}
           </MenuItem>
         )}
 
@@ -279,14 +317,14 @@ const AccountMenuItem = () => {
           <ListItemIcon>
             <AccountIcon fontSize="small" />
           </ListItemIcon>
-          Change Password
+          {t("account.changePassword")}
         </MenuItem>
 
         <MenuItem onClick={handleLogout}>
           <ListItemIcon>
             <LogoutIcon fontSize="small" />
           </ListItemIcon>
-          Logout
+          {t("account.logout")}
         </MenuItem>
       </Menu>
     </Box>

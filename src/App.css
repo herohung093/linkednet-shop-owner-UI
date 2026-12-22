@@ -4,10 +4,10 @@
 
 @layer components {
   .btn-primary {
-    @apply w-[140px]  cursor-pointer justify-center bg-slate-900 text-white rounded-lg border-2 shadow-md font-bold mx-2 flex border-slate-900 items-center h-[38px];
+    @apply w-[140px]  cursor-pointer justify-center bg-blue-600 hover:bg-blue-700 text-white rounded-lg border-2 shadow-md font-bold mx-2 flex border-blue-600 items-center h-[38px];
   }
   .btn-secondary {
-    @apply w-[140px] cursor-pointer justify-center bg-blue-900 text-white rounded-lg border-2 shadow-md font-bold mx-2 flex border-blue-900 items-center h-[38px];
+    @apply w-[140px] cursor-pointer justify-center bg-white hover:bg-blue-50 text-blue-700 rounded-lg border-2 shadow-md font-bold mx-2 flex border-blue-600 items-center h-[38px];
   }
   .overlay-dialog {
     @apply bg-black opacity-50 fixed inset-0;
@@ -24,8 +24,11 @@
   .label {
     @apply w-[80px] text-right text-[15px];
   }
+  .touch-target {
+    @apply inline-flex items-center justify-center;
+  }
   .error-message {
-    @apply text-red-500 text-sm flex justify-start mb-3;
+    @apply text-red-600 text-sm flex justify-start mb-3;
   }
 }
 
@@ -157,15 +160,15 @@
 }
 
 .confirmed {
-  background-color: springgreen;
+  background-color: #15803d;
 }
 
 .pending {
-  background-color: darkorange;
+  background-color: #b45309;
 }
 
 .cancelled {
-  background-color: crimson;
+  background-color: #b91c1c;
 }
 
 .approved {
@@ -308,6 +311,32 @@
   text-overflow: ellipsis;
   display: block;
   max-width: 100%;
+}
+
+/* Accessibility: keyboard focus must stay visible where outlines were removed */
+button:focus-visible,
+a:focus-visible,
+[role="switch"]:focus-visible,
+label:focus-within:has(:focus-visible),
+.input:focus-visible,
+.content-dialog input:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Accessibility: 44px targets on touch screens */
+@media (pointer: coarse) {
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .gsi-material-button,
+  .input {
+    min-height: 44px;
+  }
 }
 
 /* Accessibility: Reduced Motion Support */

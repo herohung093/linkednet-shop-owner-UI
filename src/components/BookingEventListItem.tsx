@@ -11,6 +11,8 @@ import {
   IconButton,
 } from "@mui/material";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
+import { getStatusColors } from "../utils/bookingStatus";
 import { getEndTimeForFirstGuest, getFirstGuestServiceStaff, getGuestInfoAsString } from "../utils/ReservationUtils";
 import {
   Person as PersonIcon,
@@ -44,48 +46,20 @@ interface BookingEventListItemProps {
     };
   };
   handleEventClick: (event: any) => void;
-  getStatusBackgroundColorForAvata: (status: string) => string;
   displayDate?: boolean;
 }
 
 const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
   event,
   handleEventClick,
-  getStatusBackgroundColorForAvata,
   displayDate,
 }) => {
-  const getStatusConfig = (status: string) => {
-    switch (status.toUpperCase()) {
-      case "CONFIRMED":
-        return {
-          color: "#4caf50",
-          backgroundColor: "rgba(76, 175, 80, 0.1)",
-          label: "Confirmed"
-        };
-      case "PENDING":
-        return {
-          color: "#ff9800",
-          backgroundColor: "rgba(255, 152, 0, 0.1)",
-          label: "Pending"
-        };
-      case "CANCELLED":
-        return {
-          color: "#f44336",
-          backgroundColor: "rgba(244, 67, 54, 0.1)",
-          label: "Cancelled"
-        };
-      default:
-        return {
-          color: "#9e9e9e",
-          backgroundColor: "rgba(158, 158, 158, 0.1)",
-          label: status
-        };
-    }
-  };
-
-  const statusConfig = getStatusConfig(event.data.status);
+  const { t, i18n } = useTranslation();
+  const statusColors = getStatusColors(event.data.status);
+  const customerName = `${event.data.customer.firstName} ${event.data.customer.lastName}`.trim();
 
   return (
+    <ListItem disablePadding>
     <ListItemButton
       onClick={() => handleEventClick(event)}
       sx={{
@@ -100,7 +74,6 @@ const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
         },
       }}
     >
-      <ListItem sx={{ p: 0, width: "100%" }}>
         <Paper
           elevation={2}
           sx={{
@@ -109,7 +82,7 @@ const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
             borderRadius: 1.5,
             transition: "all 0.2s ease-in-out",
             borderLeft: "4px solid",
-            borderColor: statusConfig.color,
+            borderColor: statusColors.solid,
           }}
         >
           {/* Header Section */}
@@ -117,7 +90,7 @@ const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <Avatar
                 sx={{
-                  bgcolor: getStatusBackgroundColorForAvata(event.data.status),
+                  bgcolor: statusColors.solid,
                   width: 28,
                   height: 28,
                 }}
@@ -131,12 +104,12 @@ const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
               
               {/* Walk-in Indicator */}
               {event.data.walkInBooking && (
-                <Chip label="Walk-in" color="info" variant="outlined" size="small" />
+                <Chip label={t("bookings.walkIn")} color="info" variant="outlined" size="small" />
               )}
 
               {displayDate && (
                 <Typography variant="caption" color="text.secondary">
-                  {moment(event.data.bookingTime.split(" ")[0], "DD/MM/YYYY").format(
+                  {moment(event.data.bookingTime.split(" ")[0], "DD/MM/YYYY").locale(i18n.language).format(
                     "ddd, DD MMM YYYY"
                   )}
                 </Typography>
@@ -144,11 +117,11 @@ const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <Chip
-                label={statusConfig.label}
+                label={t(`status.${event.data.status}`, event.data.status)}
                 size="small"
                 sx={{
-                  color: statusConfig.color,
-                  backgroundColor: statusConfig.backgroundColor,
+                  color: statusColors.softText,
+                  backgroundColor: statusColors.softBackground,
                   fontWeight: 500,
                   height: "20px",
                   "& .MuiChip-label": {
@@ -199,27 +172,24 @@ const BookingEventListItem: React.FC<BookingEventListItemProps> = ({
           </Box>
 
           {/* Customer Details */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Box sx={{ display: "flex", alignItems: "center", minHeight: 28, pr: 6 }}>
             <Typography variant="caption" color="text.secondary">
-              Customer: {event.data.customer.firstName} {event.data.customer.lastName}
+              {t("bookings.customer", { name: customerName })}
             </Typography>
-            <Tooltip title="Call Customer">
-              <IconButton
-                size="large"
-                href={`tel:${event.data.customer.phone}`}
-                onClick={(e) => e.stopPropagation()}
-                sx={{ 
-                  color: "text.secondary",
-                  padding: 0.5,
-                }}
-              >
-                <PhoneIcon sx={{ fontSize: 20 }} />
-              </IconButton>
-            </Tooltip>
           </Box>
         </Paper>
-      </ListItem>
     </ListItemButton>
+      {/* A sibling of the card button: a link inside a button can't be reached by screen readers */}
+      <Tooltip title={t("bookings.call", { name: customerName })}>
+        <IconButton
+          href={`tel:${event.data.customer.phone}`}
+          aria-label={t("bookings.call", { name: customerName })}
+          sx={{ position: "absolute", right: 8, bottom: 8, width: 44, height: 44 }}
+        >
+          <PhoneIcon sx={{ fontSize: 20 }} />
+        </IconButton>
+      </Tooltip>
+    </ListItem>
   );
 };
 

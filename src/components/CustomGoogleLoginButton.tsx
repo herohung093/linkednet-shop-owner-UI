@@ -5,6 +5,7 @@ import { axiosInstance } from "../utils/axios";
 import useAuthResonse from "../hooks/useAuthResponse";
 import { setSelectedStoreRedux } from "../redux toolkit/selectedStoreSlice";
 import { useDispatch } from "react-redux";
+import { useTranslation } from "react-i18next";
 
 interface CustomGoogleLoginButtonProps {
   updateLoading: (isLoading: boolean) => void;
@@ -16,6 +17,7 @@ const CustomGoogleLoginButton: React.FC<CustomGoogleLoginButtonProps> = ({
   className,
 }) => {
   const handleAuthResponse = useAuthResonse();
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const googleLogin = useGoogleLogin({
     onSuccess: (codeResponse) => exchangeCodeForTokens(codeResponse.code),
@@ -94,9 +96,9 @@ const CustomGoogleLoginButton: React.FC<CustomGoogleLoginButtonProps> = ({
           </svg>
         </div>
         <span className="gsi-material-button-contents">
-          Sign in with Google
+          {t("login.google")}
         </span>
-        <span style={{ display: "none" }}>Sign in with Google</span>
+        <span style={{ display: "none" }}>{t("login.google")}</span>
       </div>
     </button>
   );

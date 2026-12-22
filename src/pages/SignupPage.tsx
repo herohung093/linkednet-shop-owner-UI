@@ -299,12 +299,6 @@ const SignUpPage: React.FC = () => {
             loadingIndicator={<CircularProgress style={{ color: "white" }} size={24} />}
             sx={{
               py: 2,
-              backgroundColor: "black",
-              color: "white",
-              textTransform: "none",
-              "&:hover": {
-                backgroundColor: "rgba(0, 0, 0, 0.8)",
-              },
             }}
           >
             Register

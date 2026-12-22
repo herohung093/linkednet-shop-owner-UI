@@ -4,6 +4,7 @@ import { Box, Typography, CircularProgress, Tooltip } from "@mui/material";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 import { axiosWithToken } from "../utils/axios";
 import moment from "moment";
+import { getStatusSolidColor } from "../utils/bookingStatus";
 import ResponsiveBox from "./ResponsiveBox";
 import DataGridNoRowsOverlay from "./DataGridNoRowsOverlay";
 import BookingEventDialog from "./BookingEventDialog";
@@ -22,19 +23,7 @@ const CustomerBookingsHistory: React.FC = () => {
   const [selectedEvent, setSelectedEvent] = useState<Reservation | null>(null);
   const [isStatusModified, setIsStatusModified] = useState(false);
 
-  const getStatusBackgroundColor = (status: string) => {
-    switch (status) {
-      case "CONFIRMED":
-        return "springgreen";
-      case "PENDING":
-        return "darkorange";
-      case "CANCELLED":
-        return "crimson";
-      default:
-        return "inherit";
-    }
-  };
-
+  
   const fetchReservations = async (page: number, pageSize: number) => {
     setLoading(true);
     try {
@@ -85,7 +74,7 @@ const CustomerBookingsHistory: React.FC = () => {
       renderCell: (params) => (
         <Box
           sx={{
-            backgroundColor: getStatusBackgroundColor(params.value),
+            backgroundColor: getStatusSolidColor(params.value),
             color: "white",
             textAlign: "center",
           }}
