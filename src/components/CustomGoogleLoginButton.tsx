@@ -37,7 +37,6 @@ const CustomGoogleLoginButton: React.FC<CustomGoogleLoginButtonProps> = ({
         throw new Error("Failed to exchange code for tokens");
       }
       const storeListSorted = response?.data?.storeConfig.sort(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (a: any, b: any) => a.id - b.id
       );
       if (storeListSorted[0]) {

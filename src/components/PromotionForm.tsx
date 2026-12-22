@@ -35,7 +35,7 @@ export default function PromotionForm({
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errors: ValidationErrors = {};
-        error.errors.forEach((err) => {
+        error.issues.forEach((err) => {
           if (err.path) {
             errors[err.path[0] as keyof ValidationErrors] = err.message;
           }

@@ -10,6 +10,8 @@ module.exports = {
   parser: '@typescript-eslint/parser',
   plugins: ['react-refresh'],
   rules: {
+    // typescript-eslint v8 also reports unused catch variables; keep the v7 behaviour.
+    '@typescript-eslint/no-unused-vars': ['error', { caughtErrors: 'none' }],
     'react-refresh/only-export-components': [
       'warn',
       { allowConstantExport: true },
