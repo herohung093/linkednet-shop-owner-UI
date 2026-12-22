@@ -41,7 +41,7 @@ export const PROMOTION_CONSTRAINTS: PromotionConstraints = {
 
 export const promotionSchema = z.object({
   campaignName: z
-    .string()
+    .string({ error: "Required" })
     .min(
       PROMOTION_CONSTRAINTS.CAMPAIGN_NAME.MIN_LENGTH,
       "Campaign name must be at least 3 characters"
@@ -57,7 +57,7 @@ export const promotionSchema = z.object({
     .trim(),
 
   promotionCode: z
-    .string()
+    .string({ error: "Required" })
     .min(
       PROMOTION_CONSTRAINTS.PROMOTION_CODE.MIN_LENGTH,
       "Promotion code must be at least 3 characters"
@@ -70,7 +70,7 @@ export const promotionSchema = z.object({
     .transform((val) => val.toUpperCase()),
 
   promotionMessage: z
-    .string()
+    .string({ error: "Required" })
     .min(
       PROMOTION_CONSTRAINTS.PROMOTION_MESSAGE.MIN_LENGTH,
       "Message must be at least 10 characters"
@@ -81,7 +81,7 @@ export const promotionSchema = z.object({
     )
     .trim(),
 
-  messageSendTime: z.date().refine((date) => {
+  messageSendTime: z.date({ error: "Required" }).refine((date) => {
     const minDate = moment().add(PROMOTION_CONSTRAINTS.MIN_DAYS_AHEAD, 'days')
       .set({
         hour: PROMOTION_CONSTRAINTS.DEFAULT_SEND_HOUR,
